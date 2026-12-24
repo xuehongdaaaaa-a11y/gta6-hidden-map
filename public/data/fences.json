@@ -1,0 +1,141 @@
+[
+  {
+    "id": "fence-005",
+    "name": "Brian's Lockup（布莱恩仓库）",
+    "nameEn": "Brian's Lockup",
+    "fenceKind": "goods",
+    "region": "leonida_keys",
+    "district": "Key Lento",
+    "x": 410.4,
+    "y": 716.8,
+    "minChapter": 1,
+    "availabilityNote": "仅第 1 章可用（跨章后离场）",
+    "doorCode": "7700",
+    "ratings": {
+      "narcotics": "very_low",
+      "jewelry": "very_low",
+      "marked_bills": "very_low"
+    },
+    "tip": "新手期过渡销赃点，全品类收购价极低；大额赃物建议先存后备箱/安全屋。"
+  },
+  {
+    "id": "fence-006",
+    "name": "Donnie's Trailer（多尼拖车）",
+    "nameEn": "Donnie",
+    "fenceKind": "goods",
+    "region": "leonida_keys",
+    "district": "Key Lento",
+    "x": 428.2,
+    "y": 701.2,
+    "minChapter": 1,
+    "availabilityNote": "仅第 1 章可用（跨章前离场）",
+    "ratings": {
+      "narcotics": "low",
+      "jewelry": "very_low",
+      "marked_bills": "very_low"
+    },
+    "tip": "比 Brian 的毒品收价略高一点，仍不适合倾销高价值珠宝和标记钞票。"
+  },
+  {
+    "id": "fence-007",
+    "name": "Moses Watkins（摩西 · 普通黑车收购）",
+    "nameEn": "Moses",
+    "fenceKind": "vehicle",
+    "region": "port_gellhorn",
+    "district": "Port Gellhorn",
+    "x": 310.6,
+    "y": 409.4,
+    "minChapter": 2,
+    "availabilityNote": "第 2 章解锁 · 盖尔霍恩港",
+    "ratings": {
+      "vehicles": "收购无 GPS 追踪器的普通盗抢车辆，也可付费洗白注册为个人载具"
+    },
+    "tip": "常设心愿清单额外加价，适合处置帮派据点抢来的车。"
+  },
+  {
+    "id": "fence-008",
+    "name": "Dunk's Trailer（邓克拖车）",
+    "nameEn": "Dunk's Trailer",
+    "fenceKind": "goods",
+    "region": "port_gellhorn",
+    "district": "Port Gellhorn",
+    "x": 311,
+    "y": 396.5,
+    "minChapter": 2,
+    "availabilityNote": "第 2 章解锁（西区备用）",
+    "ratings": {
+      "narcotics": "low",
+      "jewelry": "low",
+      "marked_bills": "very_low"
+    },
+    "tip": "将赃物放进他门口车辆后备箱完成交易，第 3 章进城前应急用。"
+  },
+  {
+    "id": "fence-009",
+    "name": "Randy Kozlov（兰迪 · 豪车超跑销赃）",
+    "nameEn": "Randy",
+    "fenceKind": "vehicle",
+    "region": "vice_city",
+    "district": "Vice City",
+    "x": 429.7,
+    "y": 485.3,
+    "minChapter": 3,
+    "availabilityNote": "第 3 章解锁 · Balsero",
+    "ratings": {
+      "vehicles": "收购带高级 GPS 追踪器的顶级超跑/豪车（如 Emerus 等）"
+    },
+    "tip": "搭配 WAiNK 扫描任务和豪宅/物流园抢来的超跑，单辆常赚 $30,000+。"
+  },
+  {
+    "id": "fence-012",
+    "name": "Tyrone（泰隆 · 毒品高溢价首选）",
+    "nameEn": "Tyrone",
+    "fenceKind": "goods",
+    "region": "vice_city",
+    "district": "Vice City",
+    "x": 486.7,
+    "y": 467.6,
+    "minChapter": 3,
+    "availabilityNote": "第 3 章解锁 · 罪恶都市 La Perle",
+    "ratings": {
+      "narcotics": "high",
+      "jewelry": "medium",
+      "marked_bills": "medium"
+    },
+    "tip": "全图收购【毒品 Narcotics】价格最高的专家！所有可卡因、冰毒、大麻优先卖给他。"
+  },
+  {
+    "id": "fence-013",
+    "name": "Yasmani（亚斯马尼 · 珠宝/标记钞票首选）",
+    "nameEn": "Yasmani",
+    "fenceKind": "goods",
+    "region": "vice_city",
+    "district": "Vice City",
+    "x": 474.2,
+    "y": 509.3,
+    "minChapter": 3,
+    "availabilityNote": "第 3 章解锁 · 小古巴 Tropik Haze 烟店",
+    "ratings": {
+      "narcotics": "medium",
+      "jewelry": "high",
+      "marked_bills": "high"
+    },
+    "tip": "全图收购【珠宝 Jewelry & 标记钞票 Marked Bills】价格最高！长青木屋 $67k 珠宝必来此处。"
+  },
+  {
+    "id": "fence-014",
+    "name": "Captain Kenton（肯顿 · 海底宝藏买家）",
+    "nameEn": "Kenton",
+    "fenceKind": "treasure",
+    "region": "leonida_keys",
+    "district": "Key Lento",
+    "x": 449.5,
+    "y": 690.5,
+    "minChapter": 1,
+    "availabilityNote": "第 1 章「Island Dreams」后解锁",
+    "ratings": {
+      "artifacts": "高价回收全图 33 处水下沉船金币与历史文物"
+    },
+    "tip": "从潜水沉船捞到的黄金器皿和金币统一带到这里变现。"
+  }
+]

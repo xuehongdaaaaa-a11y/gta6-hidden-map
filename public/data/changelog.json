@@ -1,0 +1,16 @@
+[
+  {
+    "syncedAt": "2026-12-23T02:41:46.399Z",
+    "upstreamLastModified": "Wed, 23 Dec 2026 00:20:12 GMT",
+    "upstreamTotal": 10101,
+    "coreTotal": 275,
+    "extraTotal": 2386,
+    "grandTotal": 2661,
+    "addedCoreCount": 0,
+    "addedExtraCount": 0,
+    "removedCoreCount": 0,
+    "removedExtraCount": 0,
+    "addedCoreSamples": [],
+    "addedExtraSamples": []
+  }
+]

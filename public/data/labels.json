@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Vice City",
+    "nameZh": "罪恶都市（Vice City）",
+    "x": 503.9,
+    "y": 489.7
+  },
+  {
+    "name": "Vice Beach",
+    "nameZh": "罪恶海滩（Vice Beach）",
+    "x": 558.6,
+    "y": 485.3
+  },
+  {
+    "name": "Gloriana Key",
+    "nameZh": "格洛里亚纳岛（Gloriana Key）",
+    "x": 533.3,
+    "y": 557
+  },
+  {
+    "name": "Hamlet",
+    "nameZh": "哈姆雷特（Hamlet）",
+    "x": 421.4,
+    "y": 610.6
+  },
+  {
+    "name": "Capri",
+    "nameZh": "卡普里（Capri）",
+    "x": 289.3,
+    "y": 506.8
+  },
+  {
+    "name": "Key Lento",
+    "nameZh": "伦托岛（Key Lento）",
+    "x": 437,
+    "y": 700.4
+  },
+  {
+    "name": "Watson Bay",
+    "nameZh": "沃森湾（Watson Bay）",
+    "x": 358.9,
+    "y": 619.5
+  },
+  {
+    "name": "Port Gellhorn",
+    "nameZh": "盖尔霍恩港（Port Gellhorn）",
+    "x": 305.8,
+    "y": 379.8
+  },
+  {
+    "name": "Ambrosia",
+    "nameZh": "安布罗西亚（Ambrosia）",
+    "x": 415.8,
+    "y": 380.8
+  },
+  {
+    "name": "Waning Sands",
+    "nameZh": "残沙镇（Waning Sands）",
+    "x": 503.1,
+    "y": 387.4
+  }
+]

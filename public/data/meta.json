@@ -1,0 +1,28 @@
+{
+  "updatedAt": "2026-12-23",
+  "upstreamLastModified": "Wed, 23 Dec 2026 00:20:09 GMT",
+  "upstreamEtag": "W/\"6b2b13b9-37cb83\"",
+  "upstreamTotal": 10101,
+  "coreTotal": 275,
+  "extraTotal": 2386,
+  "grandTotal": 2661,
+  "richScoopCount": 80,
+  "coreCounts": {
+    "gang": 41,
+    "weapon": 101,
+    "safe": 41,
+    "stash": 35,
+    "lab": 20,
+    "treasure": 37
+  },
+  "extraCounts": {
+    "watch": 43,
+    "scoop": 412,
+    "flamingo": 132,
+    "doubloon": 90,
+    "extra_safe": 216,
+    "extra_stash": 353,
+    "lootbox": 1140
+  },
+  "fenceCount": 8
+}
