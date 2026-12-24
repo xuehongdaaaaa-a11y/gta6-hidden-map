@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-23",
-  "upstreamLastModified": "Wed, 23 Dec 2026 00:20:09 GMT",
-  "upstreamEtag": "W/\"6b2b13b9-37cb83\"",
-  "upstreamTotal": 10101,
+  "updatedAt": "2026-12-24",
+  "upstreamLastModified": "Thu, 24 Dec 2026 02:59:48 GMT",
+  "upstreamEtag": "W/\"6b2c8aa4-38809e\"",
+  "upstreamTotal": 10232,
   "coreTotal": 275,
-  "extraTotal": 2386,
-  "grandTotal": 2661,
+  "extraTotal": 2431,
+  "grandTotal": 2706,
   "richScoopCount": 80,
   "coreCounts": {
     "gang": 41,
@@ -16,13 +16,13 @@
     "treasure": 37
   },
   "extraCounts": {
-    "watch": 43,
-    "scoop": 412,
+    "watch": 45,
+    "scoop": 419,
     "flamingo": 132,
     "doubloon": 90,
-    "extra_safe": 216,
-    "extra_stash": 353,
-    "lootbox": 1140
+    "extra_safe": 217,
+    "extra_stash": 374,
+    "lootbox": 1154
   },
   "fenceCount": 8
 }

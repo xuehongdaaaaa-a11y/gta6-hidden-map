@@ -1,5 +1,60 @@
 [
   {
+    "syncedAt": "2026-12-24T08:48:45.958Z",
+    "upstreamLastModified": "Thu, 24 Dec 2026 02:59:48 GMT",
+    "upstreamTotal": 10232,
+    "coreTotal": 275,
+    "extraTotal": 2431,
+    "grandTotal": 2706,
+    "addedCoreCount": 0,
+    "addedExtraCount": 45,
+    "removedCoreCount": 0,
+    "removedExtraCount": 0,
+    "addedCoreSamples": [],
+    "addedExtraSamples": [
+      {
+        "id": "luxury-watch-049",
+        "name": "奢华腕表 · B&G Ark Royal Ashore Chrono (Platinum & White)",
+        "category": "watch"
+      },
+      {
+        "id": "luxury-watch-050",
+        "name": "奢华腕表 · B&G Ark Royal Quantum (Titanium & Gray)",
+        "category": "watch"
+      },
+      {
+        "id": "scoop-container-421",
+        "name": "SCOOP 集装箱 · SCOOP Crate (By the Lumber Stacks",
+        "category": "scoop"
+      },
+      {
+        "id": "scoop-container-422",
+        "name": "SCOOP 集装箱 · SCOOP Crate",
+        "category": "scoop"
+      },
+      {
+        "id": "scoop-container-426",
+        "name": "SCOOP 集装箱 · SCOOP Crate",
+        "category": "scoop"
+      },
+      {
+        "id": "scoop-container-423",
+        "name": "SCOOP 集装箱 · Mount Kalaga / Northern Wilds",
+        "category": "scoop"
+      },
+      {
+        "id": "scoop-container-424",
+        "name": "SCOOP 集装箱 · SCOOP Crate",
+        "category": "scoop"
+      },
+      {
+        "id": "scoop-container-425",
+        "name": "SCOOP 集装箱 · SCOOP Crate",
+        "category": "scoop"
+      }
+    ]
+  },
+  {
     "syncedAt": "2026-12-23T02:41:46.399Z",
     "upstreamLastModified": "Wed, 23 Dec 2026 00:20:12 GMT",
     "upstreamTotal": 10101,
