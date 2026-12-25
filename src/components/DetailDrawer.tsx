@@ -7,6 +7,7 @@ import {
   Copy,
   Crosshair,
   Link2,
+  Lock,
   MapPin,
   Navigation,
   Shield,
@@ -19,17 +20,22 @@ import {
   X,
 } from "lucide-react";
 import { CATEGORY_META, COMBAT_META, PAYOUT_LABEL, REGION_META, formatExactRange } from "../constants";
-import type { FenceContact, HiddenLocation } from "../types";
+import { INFO_KEY_META, type UnlockStatus } from "../progression";
+import type { ChapterNum, FenceContact, HiddenLocation, MilestoneKey } from "../types";
 
 interface DetailDrawerProps {
   location: HiddenLocation | null;
   fence: FenceContact | null;
   collected: boolean;
   starred: boolean;
+  currentChapter: ChapterNum | 0;
+  unlockStatus?: UnlockStatus;
   onToggleCollected: (id: string) => void;
   onToggleStarred: (id: string) => void;
   onNextNearby: (item: HiddenLocation) => void;
   onEnableFences: () => void;
+  onOpenProgress?: () => void;
+  onUnlockMilestones?: (keys: MilestoneKey[]) => void;
   onDeleteCustom?: (id: string) => void;
   onStartRelocate?: (item: HiddenLocation) => void;
   onClose: () => void;
@@ -64,10 +70,14 @@ export function DetailDrawer({
   fence,
   collected,
   starred,
+  currentChapter,
+  unlockStatus,
   onToggleCollected,
   onToggleStarred,
   onNextNearby,
   onEnableFences,
+  onOpenProgress,
+  onUnlockMilestones,
   onDeleteCustom,
   onStartRelocate,
   onClose,
@@ -105,6 +115,12 @@ export function DetailDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto nice-scroll px-4 py-3 space-y-3 text-[12.5px]">
+          {currentChapter > 0 && fence.minChapter > (currentChapter === 3 ? 4 : currentChapter) && (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-400/35 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-200">
+              <Lock className="h-4 w-4 shrink-0 mt-0.5 text-rose-300" />
+              <span>当前进度（CH{currentChapter === 3 ? "3–4" : currentChapter}）尚未解锁该联系人，需推进至第 {fence.minChapter} 章。</span>
+            </div>
+          )}
           <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3 text-slate-200 leading-relaxed">
             {fence.availabilityNote}
             {fence.doorCode && (
@@ -243,6 +259,70 @@ export function DetailDrawer({
 
       {/* Body */}
       <div className="flex-1 overflow-y-auto nice-scroll px-4 py-3 space-y-3 text-[12.5px]">
+        {/* Progress unlock lock banner */}
+        {unlockStatus && !unlockStatus.unlocked && (
+          <div className="rounded-xl border border-rose-400/40 bg-rose-500/12 p-3 space-y-2 text-[11.5px]">
+            <div className="flex items-center gap-1.5 font-bold text-rose-200">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-rose-300" />
+              <span>当前主线进度尚未解锁此点位</span>
+            </div>
+            <ul className="space-y-1 text-rose-100/90 pl-5 list-disc">
+              {unlockStatus.reasons.map((r, idx) => (
+                <li key={idx}>{r}</li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              {!unlockStatus.missingChapter && unlockStatus.missingMilestones.length > 0 && onUnlockMilestones && (
+                <button
+                  type="button"
+                  onClick={() => onUnlockMilestones(unlockStatus.missingMilestones)}
+                  className="rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30 transition"
+                >
+                  我已解锁该能力
+                </button>
+              )}
+              {onOpenProgress && (
+                <button
+                  type="button"
+                  onClick={onOpenProgress}
+                  className="rounded-lg border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] text-slate-200 hover:bg-white/10 transition"
+                >
+                  调整主线进度
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Secondary tool & missable secret mission tags */}
+        {unlockStatus && unlockStatus.infoKeys.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {unlockStatus.infoKeys.map((k) => {
+              const info = INFO_KEY_META[k];
+              return (
+                <span
+                  key={k}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-semibold ${
+                    info.tone === "rose"
+                      ? "border-rose-400/40 bg-rose-500/15 text-rose-200"
+                      : "border-amber-400/35 bg-amber-500/12 text-amber-200"
+                  }`}
+                >
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  {info.label}
+                </span>
+              );
+            })}
+          </div>
+        )}
+
+        {currentChapter === 1 && item.totalMax >= 5000 && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5 text-[11px] text-amber-200 leading-relaxed">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-300" />
+            <span>CH1→CH2 有现金重置风险，若还没准备过章，高额现金点可先收藏等 CH2+ 再取。</span>
+          </div>
+        )}
+
         {/* Value breakdown */}
         {item.totalMax > 0 && (
           <div className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.07] p-3 space-y-1.5">

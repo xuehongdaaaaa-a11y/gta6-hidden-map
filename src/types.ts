@@ -23,6 +23,19 @@ export type CombatLevel = "none" | "optional" | "required";
 
 export type ChapterNum = 1 | 2 | 3 | 4 | 5;
 
+export type MilestoneKey = "diving" | "cut_off_tool" | "kitty_labs" | "final_chapter";
+
+export type UnlockKey = MilestoneKey | "crowbar" | "lockpick" | "secret_mission";
+
+export type StoryMilestones = Record<MilestoneKey, boolean>;
+
+export interface StoryProgressSnapshot {
+  chapter: ChapterNum | 0;
+  chapterMode: "up_to" | "exact";
+  hideLockedByChapter: boolean;
+  milestones: StoryMilestones;
+}
+
 export type LootType = "cash" | "narcotics" | "jewelry" | "marked_bills" | "mixed" | "artifact";
 
 export type VerificationStatus = "verified" | "community";
@@ -62,6 +75,7 @@ export interface HiddenLocation {
   minChapter: ChapterNum;
   chapterNote?: string;
   requiresTool?: string | null;
+  unlockKeys?: UnlockKey[];
   edition?: "standard" | "ultimate";
   combat: CombatLevel;
   combatNote: string;
@@ -146,6 +160,7 @@ export interface FilterState {
   chapter: ChapterNum | 0;
   chapterMode: "up_to" | "exact";
   hideLockedByChapter: boolean;
+  milestones: StoryMilestones;
   categories: Record<CoreCategoryId, boolean>;
   extras: Record<ExtraCategoryId, boolean>;
   onlyRichScoop: boolean;

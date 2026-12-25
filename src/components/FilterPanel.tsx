@@ -21,7 +21,8 @@ import {
   X,
 } from "lucide-react";
 import { CATEGORY_META, CHAPTER_META, COMBAT_META, CORE_CATEGORIES, EXTRA_CATEGORIES, REGION_META, formatMoney } from "../constants";
-import type { CombatLevel, CoreCategoryId, ExtraCategoryId, FilterState, RegionId } from "../types";
+import { MILESTONE_META } from "../progression";
+import type { ChapterNum, CombatLevel, CoreCategoryId, ExtraCategoryId, FilterState, MilestoneKey, RegionId } from "../types";
 
 export interface DataMetaSummary {
   updatedAt: string;
@@ -44,7 +45,10 @@ interface FilterPanelProps {
   remainingValueMax: number;
   categoryCounts: Record<CoreCategoryId, number>;
   extraLoading: boolean;
+  lockedHiddenCount: number;
   onChange: (next: Partial<FilterState>) => void;
+  onChapterPick: (ch: ChapterNum | 0) => void;
+  onOpenProgress: () => void;
   onFlyRegion: (region: RegionId | "all") => void;
   onQuickPreset: (preset: "safe_early" | "big_cash" | "free_weapons" | "all") => void;
 }
@@ -85,7 +89,10 @@ export function FilterPanel({
   remainingValueMax,
   categoryCounts,
   extraLoading,
+  lockedHiddenCount,
   onChange,
+  onChapterPick,
+  onOpenProgress,
   onFlyRegion,
   onQuickPreset,
 }: FilterPanelProps) {
@@ -192,57 +199,91 @@ export function FilterPanel({
 
       {/* Chapter Filter */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold tracking-wider text-slate-400">章节进度</span>
-          {filters.chapter > 0 && (
-            <div className="inline-flex rounded-lg bg-white/[0.05] p-0.5 text-[10.5px]">
-              <button
-                type="button"
-                onClick={() => onChange({ chapterMode: "up_to" })}
-                className={`rounded-md px-2 py-0.5 transition ${filters.chapterMode === "up_to" ? "bg-[#22d3ee]/25 text-cyan-200 font-medium" : "text-slate-400"}`}
-              >
-                截止本章
-              </button>
-              <button
-                type="button"
-                onClick={() => onChange({ chapterMode: "exact" })}
-                className={`rounded-md px-2 py-0.5 transition ${filters.chapterMode === "exact" ? "bg-[#22d3ee]/25 text-cyan-200 font-medium" : "text-slate-400"}`}
-              >
-                仅看本章
-              </button>
-            </div>
-          )}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold tracking-wider text-slate-400">主线章节与解锁</span>
+          <button
+            type="button"
+            onClick={onOpenProgress}
+            className="text-[10.5px] text-cyan-300 hover:underline"
+          >
+            细调任务/工具 ›
+          </button>
         </div>
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className="grid grid-cols-5 gap-1">
           {CHAPTER_META.map((ch) => {
             const active = filters.chapter === ch.num;
             return (
               <button
                 key={ch.num}
                 type="button"
-                onClick={() => onChange({ chapter: ch.num })}
-                className={`rounded-lg border px-2 py-1.5 text-center transition ${
+                onClick={() => onChapterPick(ch.num)}
+                className={`rounded-lg border px-1 py-1.5 text-center transition ${
                   active
                     ? "border-[#22d3ee]/70 bg-[#22d3ee]/20 text-white"
                     : "border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.08]"
                 }`}
               >
-                <div className="text-[12px] font-bold">{ch.label}</div>
-                <div className="truncate text-[9.5px] text-slate-400">{ch.sub}</div>
+                <div className="text-[11px] font-bold">{ch.short}</div>
               </button>
             );
           })}
         </div>
-        {filters.chapter > 0 && filters.chapterMode === "up_to" && (
-          <label className="flex items-center justify-between text-[11.5px] text-slate-300 pt-0.5 cursor-pointer">
-            <span>隐藏未到章节的高锁点位</span>
-            <input
-              type="checkbox"
-              checked={filters.hideLockedByChapter}
-              onChange={(e) => onChange({ hideLockedByChapter: e.target.checked })}
-              className="h-4 w-4 accent-[#22d3ee]"
-            />
-          </label>
+        {filters.chapter > 0 && (
+          <div className="space-y-1.5 pt-0.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg bg-white/[0.05] p-0.5 text-[10.5px]">
+                <button
+                  type="button"
+                  onClick={() => onChange({ chapterMode: "up_to" })}
+                  className={`rounded-md px-2 py-0.5 transition ${filters.chapterMode === "up_to" ? "bg-[#22d3ee]/25 text-cyan-200 font-medium" : "text-slate-400"}`}
+                >
+                  截止本章
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ chapterMode: "exact", hideLockedByChapter: false })}
+                  className={`rounded-md px-2 py-0.5 transition ${filters.chapterMode === "exact" ? "bg-[#22d3ee]/25 text-cyan-200 font-medium" : "text-slate-400"}`}
+                >
+                  仅看本章
+                </button>
+              </div>
+              {filters.chapterMode === "up_to" && (
+                <label className="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                  <span>只看能拿</span>
+                  <input
+                    type="checkbox"
+                    checked={filters.hideLockedByChapter}
+                    onChange={(e) => onChange({ hideLockedByChapter: e.target.checked })}
+                    className="h-3.5 w-3.5 accent-[#22d3ee]"
+                  />
+                </label>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {MILESTONE_META.map((m) => {
+                const on = filters.milestones[m.key];
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => onChange({ milestones: { ...filters.milestones, [m.key as MilestoneKey]: !on } })}
+                    className={`rounded-md border px-1.5 py-0.5 text-[10px] transition ${
+                      on
+                        ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
+                        : "border-white/10 bg-white/[0.02] text-slate-500 line-through"
+                    }`}
+                  >
+                    {m.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+            {lockedHiddenCount > 0 && (
+              <div className="text-[10.5px] text-amber-200/80">
+                已按当前进度过滤 {lockedHiddenCount} 处未解锁点位
+              </div>
+            )}
+          </div>
         )}
         {filters.chapter === 1 && (
           <div className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-2 text-[11px] leading-relaxed text-amber-200">

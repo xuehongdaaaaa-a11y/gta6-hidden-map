@@ -1,4 +1,4 @@
-import type { HiddenLocation, RegionId } from "./types";
+import type { HiddenLocation, RegionId, UnlockKey } from "./types";
 
 const UPSTREAM_LOCATIONS_URL = "https://gta6.fbritoferreira.com/data/locations.json";
 const ASSET_BASE = "https://gta6.fbritoferreira.com/";
@@ -117,6 +117,43 @@ export function isUpstreamNewer(remoteLm: string | null, localLm: string | null 
   const l = Date.parse(localLm);
   if (Number.isNaN(r) || Number.isNaN(l)) return remoteLm !== localLm;
   return r > l + 1000;
+}
+
+const NEED_CUTOFF_RE =
+  /\b(?:inside|in|top of)\s+(?:the\s+|a\s+)?(?:yellow\s+)?scoop\s+container\b|\b(?:need|needs|require|requires|required)\b[^.]{0,40}\b(?:cut-?off|cutting)\s+tool\b/i;
+const NEED_CROWBAR_RE = /\b(?:need|needs|require|requires)\s+(?:a\s+)?crowbar\b/i;
+const NEED_LOCKPICK_RE = /\blockpick\s+gun\b/i;
+const SECRET_MISSION_RE = /\bby invitation only\b|\bsecret mission\b|\bmissable\b|可错过|秘密任务/i;
+
+function applyLiveUnlockKeys(item: HiddenLocation): HiddenLocation {
+  const keys = new Set<UnlockKey>(item.unlockKeys ?? []);
+  const desc = item.originalDescription || "";
+  if (
+    item.category === "scoop" ||
+    (item.requiresTool && /cut-?off/i.test(item.requiresTool)) ||
+    (!/\bnext\s+to\s+the\s+scoop\s+container\b/i.test(desc) && NEED_CUTOFF_RE.test(desc))
+  ) {
+    keys.add("cut_off_tool");
+    item.minChapter = Math.max(item.minChapter, 3) as 3 | 4 | 5;
+    if (!item.requiresTool) item.requiresTool = "Cut-Off Tool（切割工具，第3章「Meet the Heders」解锁）";
+  }
+  if (item.requiresTool && /潜水|金属探测|scuba|diving|metal\s*detector/i.test(item.requiresTool)) keys.add("diving");
+  if (item.category === "lab") {
+    keys.add("kitty_labs");
+    item.minChapter = Math.max(item.minChapter, 3) as 3 | 4 | 5;
+  }
+  if (item.minChapter >= 5) keys.add("final_chapter");
+  if (NEED_CROWBAR_RE.test(desc)) {
+    keys.add("crowbar");
+    if (!item.requiresTool) item.requiresTool = "Crowbar（撬棍）";
+  }
+  if (NEED_LOCKPICK_RE.test(desc)) {
+    keys.add("lockpick");
+    if (!item.requiresTool) item.requiresTool = "Lockpick Gun（开锁枪）";
+  }
+  if (SECRET_MISSION_RE.test(`${desc} ${item.accessGuide}`)) keys.add("secret_mission");
+  item.unlockKeys = [...keys];
+  return item;
 }
 
 export async function fetchNewUpstreamHiddenItems(existingIds: Set<string>): Promise<{
@@ -347,5 +384,5 @@ export async function fetchNewUpstreamHiddenItems(existingIds: Set<string>): Pro
     }
   }
 
-  return { added, upstreamLastModified, upstreamTotal: rawLocs.length };
+  return { added: added.map(applyLiveUnlockKeys), upstreamLastModified, upstreamTotal: rawLocs.length };
 }

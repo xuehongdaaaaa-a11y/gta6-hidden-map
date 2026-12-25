@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
-import { Check, CheckCircle2, Copy, KeyRound, MapPin, Shield } from "lucide-react";
+import { Check, CheckCircle2, Copy, KeyRound, Lock, MapPin, Shield } from "lucide-react";
 import { CATEGORY_META, COMBAT_META, REGION_META, formatMoneyRange } from "../constants";
+import type { UnlockStatus } from "../progression";
 import type { HiddenLocation } from "../types";
 
 interface ListViewProps {
   mode: "list" | "codes";
   items: HiddenLocation[];
   collectedSet: Set<string>;
+  unlockStatusMap: Map<string, UnlockStatus>;
   centerUnits: { x: number; y: number };
   onSelect: (item: HiddenLocation) => void;
   onToggleCollected: (id: string) => void;
@@ -40,7 +42,7 @@ function CopyCodePill({ value, label }: { value: string; label?: string }) {
 
 const COMBAT_RANK = { none: 0, optional: 1, required: 2 };
 
-export function ListView({ mode, items, collectedSet, centerUnits, onSelect, onToggleCollected }: ListViewProps) {
+export function ListView({ mode, items, collectedSet, unlockStatusMap, centerUnits, onSelect, onToggleCollected }: ListViewProps) {
   const [sort, setSort] = useState<SortKey>("value");
   const [limit, setLimit] = useState(80);
 
@@ -52,10 +54,13 @@ export function ListView({ mode, items, collectedSet, centerUnits, onSelect, onT
 
     const copy = [...base];
     copy.sort((a, b) => {
-      // Push collected items down lightly in list mode so uncollected shine
+      // Push collected and locked items down so unlocked uncollected items shine first
       const aDone = collectedSet.has(a.id) ? 1 : 0;
       const bDone = collectedSet.has(b.id) ? 1 : 0;
       if (mode === "list" && aDone !== bDone) return aDone - bDone;
+      const aLock = unlockStatusMap.get(a.id)?.unlocked === false ? 1 : 0;
+      const bLock = unlockStatusMap.get(b.id)?.unlocked === false ? 1 : 0;
+      if (aLock !== bLock) return aLock - bLock;
 
       if (sort === "value") return b.totalMax - a.totalMax || a.minChapter - b.minChapter;
       if (sort === "chapter") return a.minChapter - b.minChapter || b.totalMax - a.totalMax;
@@ -65,7 +70,7 @@ export function ListView({ mode, items, collectedSet, centerUnits, onSelect, onT
       return da - db;
     });
     return copy;
-  }, [items, mode, sort, collectedSet, centerUnits]);
+  }, [items, mode, sort, collectedSet, unlockStatusMap, centerUnits]);
 
   const shown = sorted.slice(0, limit);
 
@@ -112,6 +117,8 @@ export function ListView({ mode, items, collectedSet, centerUnits, onSelect, onT
 
         {shown.map((item) => {
           const done = collectedSet.has(item.id);
+          const uStatus = unlockStatusMap.get(item.id);
+          const locked = uStatus ? !uStatus.unlocked : false;
           const catMeta = CATEGORY_META[item.category];
           const combatMeta = COMBAT_META[item.combat];
           const hasValue = item.totalMax > 0;
@@ -122,7 +129,9 @@ export function ListView({ mode, items, collectedSet, centerUnits, onSelect, onT
               className={`group rounded-xl border p-2.5 cursor-pointer transition ${
                 done
                   ? "border-white/5 bg-white/[0.02] opacity-60 hover:opacity-85"
-                  : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/20"
+                  : locked
+                    ? "border-rose-400/20 bg-rose-500/[0.04] opacity-75 hover:opacity-100"
+                    : "border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/20"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -136,6 +145,11 @@ export function ListView({ mode, items, collectedSet, centerUnits, onSelect, onT
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-slate-400">
                     <span className="font-mono text-cyan-200/90">CH{item.minChapter}</span>
+                    {locked && uStatus?.shortReason && (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-rose-500/20 px-1 py-0.2 text-[9.5px] font-semibold text-rose-200">
+                        <Lock className="h-2.5 w-2.5" /> 缺 {uStatus.shortReason}
+                      </span>
+                    )}
                     <span style={{ color: combatMeta.color }} className="inline-flex items-center gap-0.5">
                       <Shield className="h-2.5 w-2.5" /> {combatMeta.short}
                     </span>

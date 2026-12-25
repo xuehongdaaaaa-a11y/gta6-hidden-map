@@ -125,13 +125,12 @@ export const COMBAT_META: Record<CombatLevel, { label: string; short: string; co
   required: { label: "必战清场 / 守卫据点", short: "必战", color: "#fb7185", ring: "#ef4444" },
 };
 
-export const CHAPTER_META: Array<{ num: 0 | 1 | 2 | 3 | 4 | 5; label: string; sub: string }> = [
-  { num: 0, label: "全章", sub: "全部 5 章" },
-  { num: 1, label: "CH1", sub: "莱昂尼达群岛" },
-  { num: 2, label: "CH2", sub: "盖尔霍恩港" },
-  { num: 3, label: "CH3", sub: "进城·切割器" },
-  { num: 4, label: "CH4", sub: "罪恶都市核心" },
-  { num: 5, label: "CH5", sub: "终章全面开放" },
+export const CHAPTER_META: Array<{ num: 0 | 1 | 2 | 3 | 5; label: string; short: string; sub: string }> = [
+  { num: 0, label: "全章", short: "全章", sub: "全部 5 章" },
+  { num: 1, label: "CH1", short: "CH1", sub: "莱昂尼达群岛" },
+  { num: 2, label: "CH2", short: "CH2", sub: "盖尔霍恩港" },
+  { num: 3, label: "CH3–4", short: "CH3–4", sub: "罪恶都市阶段" },
+  { num: 5, label: "CH5", short: "CH5", sub: "终章全面开放" },
 ];
 
 export const REGION_META: Record<

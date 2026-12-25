@@ -2,12 +2,13 @@ import { useRef, useState } from "react";
 import { Check, Copy, Download, ExternalLink, Link2, Loader2, RefreshCw, Smartphone, Upload, X } from "lucide-react";
 import { LICENSE_URL, REPO_URL } from "../constants";
 import type { ChangelogEntry } from "../liveSync";
-import { encodeProgressToHash } from "../storage";
-import type { UserProgress } from "../types";
+import { encodeProgressToHash, sanitizeStorySnapshot } from "../storage";
+import type { StoryProgressSnapshot, UserProgress } from "../types";
 import type { DataMetaSummary } from "./FilterPanel";
 
 interface SyncModalProps {
   progress: UserProgress;
+  storyProgress: StoryProgressSnapshot;
   totalLocations: number;
   meta: DataMetaSummary | null;
   changelog: ChangelogEntry[];
@@ -16,13 +17,14 @@ interface SyncModalProps {
   liveDeltaCount: number;
   onLivePull: () => Promise<string>;
   onClearLiveDelta: () => void;
-  onImport: (data: UserProgress) => void;
+  onImport: (data: UserProgress, story?: StoryProgressSnapshot) => void;
   onClearCollected: () => void;
   onClose: () => void;
 }
 
 export function SyncModal({
   progress,
+  storyProgress,
   totalLocations,
   meta,
   changelog,
@@ -40,13 +42,13 @@ export function SyncModal({
   const [msg, setMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const shareUrl = encodeProgressToHash(progress.collected, progress.starred);
+  const shareUrl = encodeProgressToHash(progress.collected, progress.starred, storyProgress);
 
   const copyShareLink = async () => {
     try {
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
-      setMsg("已复制进度链接！发送到手机浏览器打开即可同步「已获取/收藏」。");
+      setMsg("已复制进度链接！发送到手机浏览器打开即可同步「已获取/收藏/主线进度」。");
       setTimeout(() => setCopiedLink(false), 1800);
     } catch {
       setMsg("复制失败，请手动复制下方链接。");
@@ -66,14 +68,14 @@ export function SyncModal({
   };
 
   const exportJson = () => {
-    const blob = new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ ...progress, storyProgress }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
     a.download = `leonida-hidden-map-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setMsg("已导出完整备份（含已收集、收藏、自定义补点与坐标微调）。");
+    setMsg("已导出完整备份（含已收集、收藏、主线进度、自定义补点与坐标微调）。");
   };
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -81,18 +83,22 @@ export function SyncModal({
     if (!file) return;
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as Partial<UserProgress>;
+      const parsed = JSON.parse(text) as Partial<UserProgress> & { storyProgress?: unknown };
       if (!Array.isArray(parsed.collected) || !Array.isArray(parsed.starred)) {
         setMsg("导入失败：JSON 格式不符合进度备份结构。");
         return;
       }
-      onImport({
-        collected: parsed.collected,
-        starred: parsed.starred,
-        customLocations: Array.isArray(parsed.customLocations) ? parsed.customLocations : [],
-        coordOverrides: parsed.coordOverrides && typeof parsed.coordOverrides === "object" ? parsed.coordOverrides : {},
-      });
-      setMsg(`导入成功！已恢复 ${parsed.collected.length} 条收集进度。`);
+      const importedStory = sanitizeStorySnapshot(parsed.storyProgress);
+      onImport(
+        {
+          collected: parsed.collected,
+          starred: parsed.starred,
+          customLocations: Array.isArray(parsed.customLocations) ? parsed.customLocations : [],
+          coordOverrides: parsed.coordOverrides && typeof parsed.coordOverrides === "object" ? parsed.coordOverrides : {},
+        },
+        importedStory,
+      );
+      setMsg(`导入成功！已恢复 ${parsed.collected.length} 条收集进度${importedStory ? "及主线进度设置" : ""}。`);
     } catch {
       setMsg("导入失败：文件无法解析为 JSON。");
     }
@@ -141,7 +147,7 @@ export function SyncModal({
               )}
             </div>
             <div className="text-[11px] text-slate-400 space-y-0.5 leading-relaxed">
-              <div>本机后台自动同步：每日 <strong className="text-slate-200">09:00 / 21:00</strong> 检测上游并自动校验重建</div>
+              <div>云端 GitHub Actions 自动同步：每日 <strong className="text-slate-200">09:00 / 21:00</strong> 检测上游并自动校验重新部署</div>
               <div>当前数据版本：<span className="font-mono text-slate-300">{meta?.updatedAt || "—"}</span> · 上游快照：<span className="font-mono text-slate-300">{meta?.upstreamLastModified ? new Date(meta.upstreamLastModified).toLocaleString("zh-CN", { hour12: false }) : "待首次同步"}</span></div>
               {remoteLastModified && upstreamAvailable && (
                 <div className="text-cyan-300">

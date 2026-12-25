@@ -1,5 +1,20 @@
 import { CORE_CATEGORIES, EXTRA_CATEGORIES } from "./constants";
-import type { CoreCategoryId, ExtraCategoryId, FilterState, HiddenLocation, SavedViewport, UserProgress } from "./types";
+import {
+  ALL_MILESTONES,
+  getUnlockStatus,
+  normalizeChapter,
+  recommendedMilestonesForChapter,
+  type UnlockStatus,
+} from "./progression";
+import type {
+  CoreCategoryId,
+  ExtraCategoryId,
+  FilterState,
+  HiddenLocation,
+  SavedViewport,
+  StoryProgressSnapshot,
+  UserProgress,
+} from "./types";
 
 const STORAGE_PROGRESS_KEY = "leonida_hidden_progress_v1";
 const STORAGE_FILTERS_KEY = "leonida_hidden_filters_v1";
@@ -34,7 +49,8 @@ const defaultExtras: Record<ExtraCategoryId, boolean> = {
 export const DEFAULT_FILTERS: FilterState = {
   chapter: 0,
   chapterMode: "up_to",
-  hideLockedByChapter: false,
+  hideLockedByChapter: true,
+  milestones: { ...ALL_MILESTONES },
   categories: { ...defaultCore },
   extras: { ...defaultExtras },
   onlyRichScoop: true,
@@ -93,9 +109,20 @@ export function loadFilters(): FilterState {
     const raw = localStorage.getItem(STORAGE_FILTERS_KEY);
     if (!raw) return DEFAULT_FILTERS;
     const f = JSON.parse(raw) as Partial<FilterState>;
+    const chapter = normalizeChapter(f.chapter);
+    const hasLegacyChapter = typeof f.chapter === "number" && f.chapter > 0;
     return {
       ...DEFAULT_FILTERS,
       ...f,
+      chapter,
+      // Keep user preference if they already picked a chapter; upgrade unconfigured default to true
+      hideLockedByChapter:
+        typeof f.hideLockedByChapter === "boolean" && hasLegacyChapter
+          ? f.hideLockedByChapter
+          : DEFAULT_FILTERS.hideLockedByChapter,
+      milestones: f.milestones
+        ? { ...recommendedMilestonesForChapter(chapter), ...f.milestones }
+        : recommendedMilestonesForChapter(chapter),
       categories: { ...defaultCore, ...(f.categories ?? {}) },
       extras: { ...defaultExtras, ...(f.extras ?? {}) },
       combat: { ...DEFAULT_FILTERS.combat, ...(f.combat ?? {}) },
@@ -137,8 +164,34 @@ export function saveViewport(vp: SavedViewport): void {
   }
 }
 
-export function encodeProgressToHash(collectedIds: string[], starredIds: string[]): string {
-  const payload = JSON.stringify({ c: collectedIds, s: starredIds });
+function sanitizeStorySnapshot(raw: unknown): StoryProgressSnapshot | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const o = raw as Partial<StoryProgressSnapshot>;
+  const rawCh = typeof o.chapter === "number" ? o.chapter : 0;
+  const chapter = rawCh >= 1 && rawCh <= 5 ? normalizeChapter(rawCh as 1 | 2 | 3 | 4 | 5) : 0;
+  const chapterMode = o.chapterMode === "exact" ? "exact" : "up_to";
+  const hideLockedByChapter = typeof o.hideLockedByChapter === "boolean" ? o.hideLockedByChapter : true;
+  const rec = recommendedMilestonesForChapter(chapter);
+  const m = o.milestones && typeof o.milestones === "object" ? o.milestones : {};
+  return {
+    chapter,
+    chapterMode,
+    hideLockedByChapter,
+    milestones: {
+      diving: typeof (m as Record<string, unknown>).diving === "boolean" ? Boolean((m as Record<string, unknown>).diving) : rec.diving,
+      cut_off_tool: typeof (m as Record<string, unknown>).cut_off_tool === "boolean" ? Boolean((m as Record<string, unknown>).cut_off_tool) : rec.cut_off_tool,
+      kitty_labs: typeof (m as Record<string, unknown>).kitty_labs === "boolean" ? Boolean((m as Record<string, unknown>).kitty_labs) : rec.kitty_labs,
+      final_chapter: typeof (m as Record<string, unknown>).final_chapter === "boolean" ? Boolean((m as Record<string, unknown>).final_chapter) : rec.final_chapter,
+    },
+  };
+}
+
+export function encodeProgressToHash(
+  collectedIds: string[],
+  starredIds: string[],
+  story?: StoryProgressSnapshot,
+): string {
+  const payload = JSON.stringify(story ? { c: collectedIds, s: starredIds, p: story } : { c: collectedIds, s: starredIds });
   const bytes = new TextEncoder().encode(payload);
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -146,7 +199,7 @@ export function encodeProgressToHash(collectedIds: string[], starredIds: string[
   return `${location.origin}${location.pathname}#sync=${b64}`;
 }
 
-export function decodeProgressFromHash(): { c: string[]; s: string[] } | null {
+export function decodeProgressFromHash(): { c: string[]; s: string[]; p?: StoryProgressSnapshot } | null {
   try {
     const h = location.hash;
     if (!h.startsWith("#sync=")) return null;
@@ -158,56 +211,47 @@ export function decodeProgressFromHash(): { c: string[]; s: string[] } | null {
     return {
       c: parsed.c.filter((x: unknown): x is string => typeof x === "string"),
       s: parsed.s.filter((x: unknown): x is string => typeof x === "string"),
+      p: sanitizeStorySnapshot(parsed.p),
     };
   } catch {
     return null;
   }
 }
 
+export { sanitizeStorySnapshot };
+
 export function matchesFilters(
   item: HiddenLocation,
   f: FilterState,
   collectedSet: Set<string>,
   starredSet: Set<string>,
-): { visible: boolean; lockedByChapter: boolean } {
-  if (f.hideCollected && collectedSet.has(item.id)) return { visible: false, lockedByChapter: false };
-  if (f.onlyStarred && !starredSet.has(item.id)) return { visible: false, lockedByChapter: false };
-  if (!f.showUltimate && item.edition === "ultimate") return { visible: false, lockedByChapter: false };
-  if (!f.combat[item.combat]) return { visible: false, lockedByChapter: false };
-  if (f.region !== "all" && item.region !== f.region) return { visible: false, lockedByChapter: false };
+): { visible: boolean; lockedByChapter: boolean; hiddenByProgress: boolean; unlockStatus: UnlockStatus } {
+  const unlockStatus = getUnlockStatus(item, f.chapter, f.milestones);
+  const fail = (hiddenByProgress = false, lockedByChapter = false) => ({
+    visible: false,
+    lockedByChapter,
+    hiddenByProgress,
+    unlockStatus,
+  });
+
+  if (f.hideCollected && collectedSet.has(item.id)) return fail();
+  if (f.onlyStarred && !starredSet.has(item.id)) return fail();
+  if (!f.showUltimate && item.edition === "ultimate") return fail();
+  if (!f.combat[item.combat]) return fail();
+  if (f.region !== "all" && item.region !== f.region) return fail();
 
   if (isExtraCategory(item.category)) {
-    if (!f.extras[item.category]) return { visible: false, lockedByChapter: false };
-    if (item.category === "scoop" && f.onlyRichScoop && !item.tags.includes("rich_scoop")) {
-      return { visible: false, lockedByChapter: false };
-    }
+    if (!f.extras[item.category]) return fail();
+    if (item.category === "scoop" && f.onlyRichScoop && !item.tags.includes("rich_scoop")) return fail();
   } else {
     const directCatOn = f.categories[item.category];
     const weaponTagMatch = f.categories.weapon && item.tags.includes("weapon");
-    if (!directCatOn && !weaponTagMatch) return { visible: false, lockedByChapter: false };
+    if (!directCatOn && !weaponTagMatch) return fail();
   }
 
-  if (f.onlyPermanentWeapons && !item.weapons.some((w) => w.isPermanentVariant)) {
-    return { visible: false, lockedByChapter: false };
-  }
-  if (f.onlyNoToolRequired && item.requiresTool) {
-    return { visible: false, lockedByChapter: false };
-  }
-  if (f.minValue > 0 && item.totalMax < f.minValue) {
-    return { visible: false, lockedByChapter: false };
-  }
-
-  let lockedByChapter = false;
-  if (f.chapter > 0) {
-    if (f.chapterMode === "exact") {
-      if (item.minChapter !== f.chapter) return { visible: false, lockedByChapter: false };
-    } else {
-      if (item.minChapter > f.chapter) {
-        lockedByChapter = true;
-        if (f.hideLockedByChapter) return { visible: false, lockedByChapter: true };
-      }
-    }
-  }
+  if (f.onlyPermanentWeapons && !item.weapons.some((w) => w.isPermanentVariant)) return fail();
+  if (f.onlyNoToolRequired && item.requiresTool) return fail();
+  if (f.minValue > 0 && item.totalMax < f.minValue) return fail();
 
   const q = f.search.trim().toLowerCase();
   if (q) {
@@ -227,8 +271,22 @@ export function matchesFilters(
     ]
       .join(" ")
       .toLowerCase();
-    if (!terms.every((t) => hay.includes(t))) return { visible: false, lockedByChapter };
+    if (!terms.every((t) => hay.includes(t))) return fail();
   }
 
-  return { visible: true, lockedByChapter };
+  let lockedByChapter = false;
+  if (f.chapter > 0) {
+    if (f.chapterMode === "exact") {
+      const chMatch = f.chapter === 3 ? item.minChapter === 3 || item.minChapter === 4 : item.minChapter === f.chapter;
+      if (!chMatch) return fail(true, !unlockStatus.unlocked);
+      lockedByChapter = !unlockStatus.unlocked;
+    } else {
+      lockedByChapter = !unlockStatus.unlocked;
+      if (f.hideLockedByChapter && lockedByChapter) {
+        return fail(true, true);
+      }
+    }
+  }
+
+  return { visible: true, lockedByChapter, hiddenByProgress: false, unlockStatus };
 }

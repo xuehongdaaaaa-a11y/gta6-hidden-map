@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Compass,
   Crosshair,
   KeyRound,
   List,
@@ -18,8 +19,15 @@ import { CustomPinModal } from "./components/CustomPinModal";
 import { DetailDrawer } from "./components/DetailDrawer";
 import { FilterPanel, type DataMetaSummary } from "./components/FilterPanel";
 import { ListView } from "./components/ListView";
+import { ProgressModal } from "./components/ProgressModal";
 import { SyncModal } from "./components/SyncModal";
 import { CORE_CATEGORIES, REGION_META, formatMoney } from "./constants";
+import {
+  formatStoryBadge,
+  getItemUnlockKeys,
+  recommendedMilestonesForChapter,
+  type UnlockStatus,
+} from "./progression";
 import {
   checkUpstreamLastModified,
   fetchNewUpstreamHiddenItems,
@@ -43,14 +51,17 @@ import {
   saveViewport,
 } from "./storage";
 import type {
+  ChapterNum,
   CoreCategoryId,
   DistrictGeo,
   FenceContact,
   FilterState,
   HiddenLocation,
   MapLabel,
+  MilestoneKey,
   RegionId,
   SavedViewport,
+  StoryProgressSnapshot,
   UserProgress,
 } from "./types";
 
@@ -98,6 +109,7 @@ export default function App() {
   const [panelOpen, setPanelOpen] = useState(() => (typeof window !== "undefined" ? window.innerWidth >= 960 : true));
   const [panelTab, setPanelTab] = useState<PanelTab>("filter");
   const [showSync, setShowSync] = useState(false);
+  const [showProgressModal, setShowProgressModal] = useState(false);
   const [centerUnits, setCenterUnits] = useState<{ x: number; y: number }>(() =>
     initialViewportRef.current ? { x: initialViewportRef.current.x, y: initialViewportRef.current.y } : { x: 430, y: 490 },
   );
@@ -105,7 +117,7 @@ export default function App() {
   const [pickMode, setPickMode] = useState(false);
   const [relocateTarget, setRelocateTarget] = useState<HiddenLocation | null>(null);
   const [pickedCoords, setPickedCoords] = useState<{ x: number; y: number } | null>(null);
-  const [syncBanner, setSyncBanner] = useState<{ c: string[]; s: string[] } | null>(null);
+  const [syncBanner, setSyncBanner] = useState<{ c: string[]; s: string[]; p?: StoryProgressSnapshot } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const showToast = useCallback((text: string) => {
@@ -184,7 +196,7 @@ export default function App() {
   // Detect URL hash progress sync from another device
   useEffect(() => {
     const incoming = decodeProgressFromHash();
-    if (incoming && (incoming.c.length > 0 || incoming.s.length > 0)) {
+    if (incoming && (incoming.c.length > 0 || incoming.s.length > 0 || incoming.p)) {
       setSyncBanner(incoming);
     }
   }, []);
@@ -225,6 +237,7 @@ export default function App() {
           setSelectedLocId(null);
           setSelectedFenceId(null);
           setShowSync(false);
+          setShowProgressModal(false);
         }
       }
     };
@@ -310,7 +323,19 @@ export default function App() {
   const collectedSet = useMemo(() => new Set(progress.collected), [progress.collected]);
   const starredSet = useMemo(() => new Set(progress.starred), [progress.starred]);
 
-  const { entries, visibleItems, categoryCounts, collectedInVisible, remainingValueMax } = useMemo(() => {
+  const {
+    entries,
+    visibleItems,
+    categoryCounts,
+    collectedInVisible,
+    remainingValueMax,
+    unlockedVisibleCount,
+    lockedHiddenCount,
+    lockedCountTotal,
+    unlockStatusMap,
+    milestoneCounts,
+    chapterCounts,
+  } = useMemo(() => {
     const counts: Record<CoreCategoryId, number> = {
       weapon: 0,
       gang: 0,
@@ -319,6 +344,14 @@ export default function App() {
       lab: 0,
       treasure: 0,
     };
+    const mCounts: Record<MilestoneKey, number> = {
+      diving: 0,
+      cut_off_tool: 0,
+      kitty_labs: 0,
+      final_chapter: 0,
+    };
+    const chCounts: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 5: 0 };
+
     for (const item of allLocations) {
       if (!filters.showUltimate && item.edition === "ultimate") continue;
       if (isCoreCategory(item.category)) {
@@ -326,20 +359,41 @@ export default function App() {
         if (item.category !== "weapon" && item.tags.includes("weapon")) {
           counts.weapon++;
         }
+        chCounts[0]++;
+        if (item.minChapter <= 1) chCounts[1]++;
+        if (item.minChapter <= 2) chCounts[2]++;
+        if (item.minChapter <= 4) chCounts[3]++;
+        if (item.minChapter <= 5) chCounts[5]++;
+      }
+      const keys = getItemUnlockKeys(item);
+      for (const mk of ["diving", "cut_off_tool", "kitty_labs", "final_chapter"] as MilestoneKey[]) {
+        if (keys.includes(mk)) mCounts[mk]++;
       }
     }
 
     const visEntries = [];
     const visItems: HiddenLocation[] = [];
+    const uMap = new Map<string, UnlockStatus>();
     let collectedCnt = 0;
     let remVal = 0;
+    let unlockedVisCnt = 0;
+    let hiddenByProgCnt = 0;
+    let lockedInVisCnt = 0;
+
     for (const item of allLocations) {
       const res = matchesFilters(item, filters, collectedSet, starredSet);
+      uMap.set(item.id, res.unlockStatus);
+      if (res.hiddenByProgress) hiddenByProgCnt++;
       if (!res.visible) continue;
       const collected = collectedSet.has(item.id);
       const starred = starredSet.has(item.id);
-      if (collected) collectedCnt++;
-      else remVal += item.totalMax;
+      if (res.lockedByChapter) {
+        lockedInVisCnt++;
+      } else {
+        unlockedVisCnt++;
+        if (collected) collectedCnt++;
+        else remVal += item.totalMax;
+      }
       visEntries.push({ item, lockedByChapter: res.lockedByChapter, collected, starred });
       visItems.push(item);
     }
@@ -349,6 +403,12 @@ export default function App() {
       categoryCounts: counts,
       collectedInVisible: collectedCnt,
       remainingValueMax: remVal,
+      unlockedVisibleCount: unlockedVisCnt,
+      lockedHiddenCount: hiddenByProgCnt,
+      lockedCountTotal: hiddenByProgCnt + lockedInVisCnt,
+      unlockStatusMap: uMap,
+      milestoneCounts: mCounts,
+      chapterCounts: chCounts,
     };
   }, [allLocations, filters, collectedSet, starredSet]);
 
@@ -370,6 +430,37 @@ export default function App() {
     showToast("已重置全部筛选条件");
   }, [showToast]);
 
+  const handleChapterPick = useCallback(
+    (ch: ChapterNum | 0) => {
+      const nextMilestones = recommendedMilestonesForChapter(ch);
+      setFilters((prev) => ({
+        ...prev,
+        chapter: ch,
+        milestones: nextMilestones,
+        chapterMode: ch === 0 ? "up_to" : prev.chapter === 0 ? "up_to" : prev.chapterMode,
+        hideLockedByChapter: ch === 0 ? true : prev.chapter === 0 ? true : prev.hideLockedByChapter,
+      }));
+      if (ch === 0) showToast("已切回全章自由浏览");
+      else if (ch === 1) showToast("已切至 CH1（默认隐藏未解锁点，勾选潜水后开放沉船）");
+      else if (ch === 2) showToast("已切至 CH2（已默认解锁潜水，隐藏 CH3+ 点位）");
+      else if (ch === 3) showToast("已切至 CH3–4（可按任务勾选切割工具/制毒暗坊）");
+      else showToast("已切至 CH5 终章（全部主线内容开放）");
+    },
+    [showToast],
+  );
+
+  const handleUnlockMilestones = useCallback(
+    (keys: MilestoneKey[]) => {
+      setFilters((prev) => {
+        const next = { ...prev.milestones };
+        for (const k of keys) next[k] = true;
+        return { ...prev, milestones: next };
+      });
+      showToast("已更新已解锁任务/工具");
+    },
+    [showToast],
+  );
+
   const applyPreset = useCallback(
     (preset: "safe_early" | "big_cash" | "free_weapons" | "all") => {
       if (preset === "safe_early") {
@@ -379,6 +470,7 @@ export default function App() {
           chapter: 2,
           chapterMode: "up_to",
           hideLockedByChapter: true,
+          milestones: recommendedMilestonesForChapter(2),
           combat: { none: true, optional: false, required: false },
           hideCollected: true,
         }));
@@ -443,22 +535,23 @@ export default function App() {
 
   const handleNextNearby = useCallback(
     (from: HiddenLocation) => {
-      const candidates = entries
-        .filter((e) => !e.collected && e.item.id !== from.id && e.item.category === from.category)
+      const unlockedOnly = entries.filter((e) => !e.collected && !e.lockedByChapter && e.item.id !== from.id);
+      const candidates = unlockedOnly
+        .filter((e) => e.item.category === from.category)
         .sort((a, b) => Math.hypot(a.item.x - from.x, a.item.y - from.y) - Math.hypot(b.item.x - from.x, b.item.y - from.y));
-      const fallback = entries
-        .filter((e) => !e.collected && e.item.id !== from.id)
-        .sort((a, b) => Math.hypot(a.item.x - from.x, a.item.y - from.y) - Math.hypot(b.item.x - from.x, b.item.y - from.y));
+      const fallback = unlockedOnly.sort(
+        (a, b) => Math.hypot(a.item.x - from.x, a.item.y - from.y) - Math.hypot(b.item.x - from.x, b.item.y - from.y),
+      );
       const next = candidates[0] ?? fallback[0];
       if (!next) {
-        showToast("当前筛选下已无未获取点位！");
+        showToast(filters.chapter > 0 ? "当前进度下已无未获取的已解锁点位！" : "当前筛选下已无未获取点位！");
         return;
       }
       setSelectedFenceId(null);
       setSelectedLocId(next.item.id);
       mapHandleRef.current?.flyToUnits(next.item.x, next.item.y, 2.7);
     },
-    [entries, showToast],
+    [entries, filters.chapter, showToast],
   );
 
   const handlePickCoords = useCallback(
@@ -519,6 +612,16 @@ export default function App() {
       collected: mode === "replace" ? syncBanner.c : [...new Set([...prev.collected, ...syncBanner.c])],
       starred: mode === "replace" ? syncBanner.s : [...new Set([...prev.starred, ...syncBanner.s])],
     }));
+    if (syncBanner.p) {
+      const p = syncBanner.p;
+      setFilters((prev) => ({
+        ...prev,
+        chapter: p.chapter,
+        chapterMode: p.chapterMode,
+        hideLockedByChapter: p.hideLockedByChapter,
+        milestones: p.milestones,
+      }));
+    }
     history.replaceState(null, "", location.pathname + location.search);
     setSyncBanner(null);
     showToast(mode === "replace" ? "已替换为链接中的进度" : "已合并跨设备进度");
@@ -622,12 +725,15 @@ export default function App() {
           filters={filters}
           meta={dataMeta}
           totalLoadedCount={allLocations.length}
-          visibleCount={entries.length}
+          visibleCount={unlockedVisibleCount}
           collectedInVisible={collectedInVisible}
           remainingValueMax={remainingValueMax}
           categoryCounts={categoryCounts}
           extraLoading={extraLoading}
+          lockedHiddenCount={lockedHiddenCount}
           onChange={updateFilters}
+          onChapterPick={handleChapterPick}
+          onOpenProgress={() => setShowProgressModal(true)}
           onFlyRegion={handleFlyRegion}
           onQuickPreset={applyPreset}
         />
@@ -636,6 +742,7 @@ export default function App() {
           mode={panelTab}
           items={visibleItems}
           collectedSet={collectedSet}
+          unlockStatusMap={unlockStatusMap}
           centerUnits={centerUnits}
           onSelect={selectFromList}
           onToggleCollected={toggleCollected}
@@ -746,6 +853,21 @@ export default function App() {
           </button>
         )}
 
+        {/* Story Progress quick capsule */}
+        <button
+          type="button"
+          onClick={() => setShowProgressModal(true)}
+          title={filters.chapter === 0 ? "设置当前主线章节与已解锁工具" : "调整当前主线进度"}
+          className={`glass-chip inline-flex h-8 sm:h-9 items-center gap-1 rounded-xl px-1.5 sm:px-2.5 text-[11px] sm:text-[12px] font-semibold transition shrink-0 whitespace-nowrap active:scale-95 ${
+            filters.chapter > 0
+              ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-200"
+              : "text-amber-200 hover:bg-white/10"
+          }`}
+        >
+          <Compass className="hidden sm:inline h-3.5 w-3.5 shrink-0" />
+          <span>{formatStoryBadge(filters.chapter, filters.milestones)}</span>
+        </button>
+
         {/* Quick Safe Code shortcut on mobile */}
         {!isDesktop && (
           <button
@@ -762,14 +884,19 @@ export default function App() {
         )}
 
         {/* Status Pill */}
-        <div className="glass-chip inline-flex h-8 sm:h-9 items-center gap-1.5 sm:gap-2 rounded-xl px-2 sm:px-3 text-[11px] sm:text-[12px] min-w-0 shrink-0 whitespace-nowrap">
+        <div className="glass-chip inline-flex h-8 sm:h-9 items-center gap-1 sm:gap-2 rounded-xl px-1.5 sm:px-3 text-[10.5px] sm:text-[12px] min-w-0 shrink-0 whitespace-nowrap">
           <span className="font-mono font-bold text-emerald-300 shrink-0">
-            {collectedInVisible}/{entries.length}
+            {collectedInVisible}/{unlockedVisibleCount}
           </span>
           <span className="text-slate-500">·</span>
           <span className="font-mono font-semibold text-amber-300">
             {formatMoney(remainingValueMax)}
           </span>
+          {filters.chapter > 0 && lockedCountTotal > 0 && (
+            <span className="hidden md:inline rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-200 shrink-0">
+              锁{lockedCountTotal}
+            </span>
+          )}
           {filters.showFences && (
             <span className="hidden sm:inline rounded bg-slate-500/30 px-1.5 py-0.5 text-[10px] text-slate-200 shrink-0">
               销赃参考开
@@ -877,6 +1004,8 @@ export default function App() {
             fence={selectedFence}
             collected={selectedLoc ? collectedSet.has(selectedLoc.id) : false}
             starred={selectedLoc ? starredSet.has(selectedLoc.id) : false}
+            currentChapter={filters.chapter}
+            unlockStatus={selectedLoc ? unlockStatusMap.get(selectedLoc.id) : undefined}
             onToggleCollected={toggleCollected}
             onToggleStarred={toggleStarred}
             onNextNearby={handleNextNearby}
@@ -884,6 +1013,8 @@ export default function App() {
               updateFilters({ showFences: true });
               showToast("已开启销赃联系人参考图层");
             }}
+            onOpenProgress={() => setShowProgressModal(true)}
+            onUnlockMilestones={handleUnlockMilestones}
             onDeleteCustom={handleDeleteCustom}
             onStartRelocate={(item) => {
               setRelocateTarget(item);
@@ -903,7 +1034,8 @@ export default function App() {
         <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 glass-panel rounded-2xl p-4 sm:w-[400px] space-y-2.5 text-[12.5px]">
           <div className="font-bold text-cyan-200">检测到跨设备进度链接</div>
           <p className="text-slate-300">
-            链接包含 <strong>{syncBanner.c.length}</strong> 条已获取、<strong>{syncBanner.s.length}</strong> 条收藏记录，请选择同步方式：
+            链接包含 <strong>{syncBanner.c.length}</strong> 条已获取、<strong>{syncBanner.s.length}</strong> 条收藏记录
+            {syncBanner.p ? "及主线进度设置" : ""}，请选择同步方式：
           </p>
           <div className="flex gap-2">
             <button
@@ -945,9 +1077,29 @@ export default function App() {
         />
       )}
 
+      {showProgressModal && (
+        <ProgressModal
+          filters={filters}
+          unlockedVisibleCount={unlockedVisibleCount}
+          lockedCountTotal={lockedCountTotal}
+          milestoneCounts={milestoneCounts}
+          chapterCounts={chapterCounts}
+          extraLoaded={extraLoaded}
+          onChange={updateFilters}
+          onChapterPick={handleChapterPick}
+          onClose={() => setShowProgressModal(false)}
+        />
+      )}
+
       {showSync && (
         <SyncModal
           progress={progress}
+          storyProgress={{
+            chapter: filters.chapter,
+            chapterMode: filters.chapterMode,
+            hideLockedByChapter: filters.hideLockedByChapter,
+            milestones: filters.milestones,
+          }}
           totalLocations={(dataMeta?.grandTotal ?? allLocations.length) + liveDelta.length}
           meta={dataMeta}
           changelog={changelog}
@@ -956,8 +1108,17 @@ export default function App() {
           liveDeltaCount={liveDelta.length}
           onLivePull={handleLivePull}
           onClearLiveDelta={() => setLiveDelta([])}
-          onImport={(data) => {
+          onImport={(data, story) => {
             setProgress(data);
+            if (story) {
+              setFilters((prev) => ({
+                ...prev,
+                chapter: story.chapter,
+                chapterMode: story.chapterMode,
+                hideLockedByChapter: story.hideLockedByChapter,
+                milestones: story.milestones,
+              }));
+            }
             showToast("已恢复备份进度");
           }}
           onClearCollected={() => setProgress((prev) => ({ ...prev, collected: [] }))}

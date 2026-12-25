@@ -17,6 +17,7 @@ const VALID_CATS = new Set([
   "watch", "scoop", "flamingo", "doubloon", "extra_safe", "extra_stash", "lootbox",
 ]);
 const VALID_COMBAT = new Set(["none", "optional", "required"]);
+const VALID_UNLOCK_KEYS = new Set(["diving", "cut_off_tool", "kitty_labs", "final_chapter", "crowbar", "lockpick", "secret_mission"]);
 
 const FORBIDDEN_PATTERNS = [
   { re: /\bfleeca\b/i, label: "Fleeca Bank" },
@@ -53,6 +54,14 @@ function checkList(list, label) {
     }
     if (item.totalMin > item.totalMax) errors.push(`${item.id}: totalMin > totalMax`);
     if (!item.hiddenReason || item.hiddenReason.length < 4) errors.push(`${item.id}: missing hiddenReason`);
+    if (item.unlockKeys !== undefined) {
+      if (!Array.isArray(item.unlockKeys)) errors.push(`${item.id}: unlockKeys must be array`);
+      else {
+        for (const k of item.unlockKeys) {
+          if (!VALID_UNLOCK_KEYS.has(k)) errors.push(`${item.id}: invalid unlockKey ${k}`);
+        }
+      }
+    }
 
     if (label === "core") {
       const hay = `${item.nameEn} ${item.name} ${item.originalDescription || ""}`;

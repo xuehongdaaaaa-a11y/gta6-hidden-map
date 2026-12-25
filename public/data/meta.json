@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-24",
-  "upstreamLastModified": "Thu, 24 Dec 2026 10:40:25 GMT",
-  "upstreamEtag": "W/\"6b2cf699-388b94\"",
+  "updatedAt": "2026-12-25",
+  "upstreamLastModified": "Thu, 24 Dec 2026 10:40:34 GMT",
+  "upstreamEtag": "W/\"6b2cf6a2-388b94\"",
   "upstreamTotal": 10240,
   "coreTotal": 275,
   "extraTotal": 2431,
@@ -23,6 +23,15 @@
     "extra_safe": 217,
     "extra_stash": 374,
     "lootbox": 1154
+  },
+  "unlockKeyCounts": {
+    "final_chapter": 3,
+    "cut_off_tool": 425,
+    "secret_mission": 3,
+    "kitty_labs": 20,
+    "diving": 127,
+    "crowbar": 1,
+    "lockpick": 1
   },
   "fenceCount": 8
 }

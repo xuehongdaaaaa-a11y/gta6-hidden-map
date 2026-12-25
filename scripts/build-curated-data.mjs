@@ -1169,7 +1169,72 @@ const labels = rawLabels.map((l) => ({
 
 const extraCounts = {};
 let richScoopCount = 0;
+const unlockKeyCounts = {};
+
+const NEED_CUTOFF_RE =
+  /\b(?:inside|in|top of)\s+(?:the\s+|a\s+)?(?:yellow\s+)?scoop\s+container\b|\b(?:need|needs|require|requires|required)\b[^.]{0,40}\b(?:cut-?off|cutting)\s+tool\b/i;
+const NEED_CROWBAR_RE = /\b(?:need|needs|require|requires)\s+(?:a\s+)?crowbar\b/i;
+const NEED_LOCKPICK_RE = /\blockpick\s+gun\b/i;
+const SECRET_MISSION_RE = /\bby invitation only\b|\bsecret mission\b|\bmissable\b|可错过|秘密任务/i;
+
+function applyProgressionMetadata(item) {
+  const keys = new Set(item.unlockKeys || []);
+  const desc = `${item.originalDescription || ""}`;
+  const guide = `${item.accessGuide || ""}`;
+
+  // Cut-Off Tool (CH3 "Meet the Heders") — excludes "Next to the SCOOP container"
+  if (
+    item.category === "scoop" ||
+    item.id === "luxury-watch-042" ||
+    (item.requiresTool && /cut-?off/i.test(item.requiresTool)) ||
+    (!/\bnext\s+to\s+the\s+scoop\s+container\b/i.test(desc) && NEED_CUTOFF_RE.test(desc))
+  ) {
+    keys.add("cut_off_tool");
+    item.minChapter = Math.max(item.minChapter, 3);
+    if (!item.requiresTool) item.requiresTool = CUTOFF_TOOL;
+    if (!item.tags.includes("scoop")) item.tags.push("scoop");
+  }
+
+  // Diving gear & metal detector (explicitly required via requiresTool, avoids free-gear caves & loot garages)
+  if (item.requiresTool && /潜水|金属探测|scuba|diving|metal\s*detector/i.test(item.requiresTool)) {
+    keys.add("diving");
+  }
+
+  // Kitty Litter labs (CH3 Dook / Tyrone storyline)
+  if (item.category === "lab") {
+    keys.add("kitty_labs");
+    item.minChapter = Math.max(item.minChapter, 3);
+    if (!item.chapterNote) item.chapterNote = "第 3 章 Dook / Tyrone 线后陆续可清";
+  }
+
+  // Final chapter locked gang ops
+  if (item.minChapter >= 5) {
+    keys.add("final_chapter");
+    if (!item.chapterNote) item.chapterNote = "终章解锁";
+  }
+
+  // Secondary tool / missable info tags (shown in detail drawer, non-blocking in 4-toggle HUD)
+  if (NEED_CROWBAR_RE.test(desc)) {
+    keys.add("crowbar");
+    if (!item.requiresTool) item.requiresTool = "Crowbar（撬棍）";
+  }
+  if (NEED_LOCKPICK_RE.test(desc)) {
+    keys.add("lockpick");
+    if (!item.requiresTool) item.requiresTool = "Lockpick Gun（开锁枪）";
+  }
+  if (SECRET_MISSION_RE.test(`${desc} ${guide}`)) {
+    keys.add("secret_mission");
+  }
+
+  item.unlockKeys = [...keys];
+  for (const k of item.unlockKeys) {
+    unlockKeyCounts[k] = (unlockKeyCounts[k] || 0) + 1;
+  }
+}
+
+for (const x of results) applyProgressionMetadata(x);
 for (const x of extraResults) {
+  applyProgressionMetadata(x);
   extraCounts[x.category] = (extraCounts[x.category] || 0) + 1;
   if (x.tags.includes("rich_scoop")) richScoopCount++;
 }
@@ -1199,6 +1264,7 @@ const meta = {
   richScoopCount,
   coreCounts,
   extraCounts,
+  unlockKeyCounts,
   fenceCount: fences.length,
 };
 
