@@ -55,7 +55,14 @@ function inferChapter(desc: string, fallback: 1 | 2 | 3 | 4 | 5): 1 | 2 | 3 | 4 
   if (afterMatch) ch = Math.max(ch, Math.min(5, Number(afterMatch[1]) + 1));
   const inMatch = desc.match(/\b(?:unlocked|require[sd]?|during|from|in)\b[^.;]{0,40}\bchapter\s*([1-5])\b/i);
   if (inMatch) ch = Math.max(ch, Number(inMatch[1]));
-  if (/\bfinal\s+chapter\b/i.test(desc) && !/final\s+chapter\s+mc/i.test(desc)) ch = 5;
+  const unlockedCh = desc.match(/\bunlocked\s*:\s*[^;\n]{0,60}\bchapter\s*([1-5])\b/i);
+  if (unlockedCh) ch = Math.max(ch, Number(unlockedCh[1]));
+  if (
+    /\b(?:unlocked|available|found|during|in)\s+(?:in\s+)?the\s+final\s+chapter\b/i.test(desc) ||
+    /\bunlocked\s*:\s*final\s+chapter\b/i.test(desc)
+  ) {
+    ch = 5;
+  }
   return ch as 1 | 2 | 3 | 4 | 5;
 }
 
@@ -120,22 +127,29 @@ export function isUpstreamNewer(remoteLm: string | null, localLm: string | null 
 }
 
 const NEED_CUTOFF_RE =
-  /\b(?:inside|in|top of)\s+(?:the\s+|a\s+)?(?:yellow\s+)?scoop\s+container\b|\b(?:need|needs|require|requires|required)\b[^.]{0,40}\b(?:cut-?off|cutting)\s+tool\b/i;
+  /\b(?:open|inside|in|top of)\s+(?:the\s+|a\s+)?(?:yellow\s+)?scoop\s+container\b|\b(?:need|needs|require|requires|required)\b[^.]{0,40}\b(?:cut-?off|cutting|cutter)\s+tool\b/i;
+const NEED_KEY_CLONER_RE = /\bkey\s*cloner\b/i;
 const NEED_CROWBAR_RE = /\b(?:need|needs|require|requires)\s+(?:a\s+)?crowbar\b/i;
 const NEED_LOCKPICK_RE = /\blockpick\s+gun\b/i;
-const SECRET_MISSION_RE = /\bby invitation only\b|\bsecret mission\b|\bmissable\b|可错过|秘密任务/i;
+const SECRET_MISSION_RE = /\bby invitation only\b|\bsecret mission\b|\bquestline\b|\bmissable\b|可错过|秘密任务|秘密支线/i;
+const BAD_VEH_RE = /\(for sale\)|for sale for \$|dealership|showroom|you can buy/i;
 
 function applyLiveUnlockKeys(item: HiddenLocation): HiddenLocation {
   const keys = new Set<UnlockKey>(item.unlockKeys ?? []);
   const desc = item.originalDescription || "";
   if (
     item.category === "scoop" ||
-    (item.requiresTool && /cut-?off/i.test(item.requiresTool)) ||
+    (item.requiresTool && /cut-?off|cutter/i.test(item.requiresTool)) ||
     (!/\bnext\s+to\s+the\s+scoop\s+container\b/i.test(desc) && NEED_CUTOFF_RE.test(desc))
   ) {
     keys.add("cut_off_tool");
     item.minChapter = Math.max(item.minChapter, 3) as 3 | 4 | 5;
     if (!item.requiresTool) item.requiresTool = "Cut-Off Tool（切割工具，第3章「Meet the Heders」解锁）";
+  }
+  if (NEED_KEY_CLONER_RE.test(desc)) {
+    keys.add("key_cloner");
+    item.minChapter = Math.max(item.minChapter, 3) as 3 | 4 | 5;
+    if (!item.requiresTool) item.requiresTool = "Key Cloner（密钥克隆器，CH3「Clonin' Keys, Makin' Gs」解锁）";
   }
   if (item.requiresTool && /潜水|金属探测|scuba|diving|metal\s*detector/i.test(item.requiresTool)) keys.add("diving");
   if (item.category === "lab") {
@@ -380,6 +394,34 @@ export async function fetchNewUpstreamHiddenItems(existingIds: Set<string>): Pro
         accessGuide: desc || "金属探测器搜寻。",
         hiddenReason: "上游新增古金币。",
         isExtra: true,
+      });
+    } else if (raw.type === "Wyman Car" || raw.type === "Vehicle spawn" || (raw.type === "Standout vehicle" && !BAD_VEH_RE.test(hay))) {
+      const isSpecial =
+        raw.type === "Wyman Car" ||
+        raw.type === "Vehicle spawn" ||
+        raw.id.startsWith("standout-vehicle-") ||
+        /^Set:/i.test(desc) ||
+        /tank|fighter|jet\b|buzzard|sea sparrow|military heli|mural|reward|cargo ship|drivable|manhole tags|scoop|cut-?off|cutter|key cloner|secret|questline|\bcode\b/i.test(hay);
+      const codes = extractCodes(desc);
+      added.push({
+        ...baseCommon,
+        name: `🆕 ${raw.type === "Wyman Car" ? "组装车零件" : isSpecial ? "特殊载具" : "野生稀车"} · ${raw.name}`,
+        category: isSpecial ? "vehicle" : "extra_vehicle",
+        tags: codes.length ? ["loot", "code"] : ["loot"],
+        combat: /tank|military|fighter|guard|armed/i.test(hay) ? "optional" : "none",
+        combatNote: "实时补充的特殊载具发现点，具体安保以实机为准。",
+        cashMin: 0,
+        cashMax: 0,
+        lootMin: 0,
+        lootMax: 0,
+        totalMin: 0,
+        totalMax: 0,
+        bonusVehicle: raw.name,
+        clues: codes.length ? { safeCodes: codes } : undefined,
+        summary: raw.type === "Wyman Car" ? "隐藏组装车零件。" : "社区最新补充的特殊/稀有载具。",
+        accessGuide: desc || "前往坐标附近查看刷新。",
+        hiddenReason: "上游新增非售卖特殊载具。",
+        isExtra: !isSpecial,
       });
     }
   }

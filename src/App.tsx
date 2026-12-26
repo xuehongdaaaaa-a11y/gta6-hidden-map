@@ -343,6 +343,7 @@ export default function App() {
       stash: 0,
       lab: 0,
       treasure: 0,
+      vehicle: 0,
     };
     const mCounts: Record<MilestoneKey, number> = {
       diving: 0,
@@ -462,7 +463,7 @@ export default function App() {
   );
 
   const applyPreset = useCallback(
-    (preset: "safe_early" | "big_cash" | "free_weapons" | "all") => {
+    (preset: "safe_early" | "big_cash" | "free_weapons" | "free_vehicles" | "all") => {
       if (preset === "safe_early") {
         setFilters((prev) => ({
           ...DEFAULT_FILTERS,
@@ -487,10 +488,17 @@ export default function App() {
         setFilters((prev) => ({
           ...DEFAULT_FILTERS,
           style: prev.style,
-          categories: { weapon: true, gang: false, safe: false, stash: false, lab: false, treasure: false },
+          categories: { weapon: true, gang: false, safe: false, stash: false, lab: false, treasure: false, vehicle: false },
           onlyPermanentWeapons: true,
         }));
         showToast("已切换：全图免费永久独特武器（含据点掉落）");
+      } else if (preset === "free_vehicles") {
+        setFilters((prev) => ({
+          ...DEFAULT_FILTERS,
+          style: prev.style,
+          categories: { weapon: false, gang: false, safe: false, stash: false, lab: false, treasure: false, vehicle: true },
+        }));
+        showToast("已切换：全图特殊载具（含组装车/坦克/战机/名车）");
       } else {
         setFilters((prev) => ({ ...DEFAULT_FILTERS, style: prev.style }));
         showToast("已恢复核心高价值隐藏点");
@@ -1127,7 +1135,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-16 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-[#0f1f36]/95 border border-white/15 px-4 py-2 text-[12px] text-[#f5efe6] shadow-xl pointer-events-none whitespace-nowrap">
+        <div className="fixed top-14 sm:bottom-6 sm:top-auto left-1/2 -translate-x-1/2 z-[60] rounded-full bg-[#0f1f36]/95 border border-white/15 px-4 py-2 text-[12px] text-[#f5efe6] shadow-xl pointer-events-none whitespace-nowrap">
           {toast}
         </div>
       )}

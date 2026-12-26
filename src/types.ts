@@ -6,7 +6,7 @@ export type RegionId =
   | "grassrivers"
   | "mount_kalaga";
 
-export type CoreCategoryId = "weapon" | "gang" | "safe" | "stash" | "lab" | "treasure";
+export type CoreCategoryId = "weapon" | "gang" | "safe" | "stash" | "lab" | "treasure" | "vehicle";
 
 export type ExtraCategoryId =
   | "watch"
@@ -15,6 +15,7 @@ export type ExtraCategoryId =
   | "doubloon"
   | "extra_safe"
   | "extra_stash"
+  | "extra_vehicle"
   | "lootbox";
 
 export type CategoryId = CoreCategoryId | ExtraCategoryId | "fence";
@@ -25,7 +26,7 @@ export type ChapterNum = 1 | 2 | 3 | 4 | 5;
 
 export type MilestoneKey = "diving" | "cut_off_tool" | "kitty_labs" | "final_chapter";
 
-export type UnlockKey = MilestoneKey | "crowbar" | "lockpick" | "secret_mission";
+export type UnlockKey = MilestoneKey | "crowbar" | "lockpick" | "key_cloner" | "secret_mission";
 
 export type StoryMilestones = Record<MilestoneKey, boolean>;
 

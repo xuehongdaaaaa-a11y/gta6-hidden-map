@@ -114,7 +114,13 @@ function inferChapterFromText(desc, fallback) {
   if (afterMatch) ch = Math.max(ch, Math.min(5, Number(afterMatch[1]) + 1));
   const inMatch = desc.match(/\b(?:unlocked|require[sd]?|during|from|in)\b[^.;]{0,40}\bchapter\s*([1-5])\b/i);
   if (inMatch) ch = Math.max(ch, Number(inMatch[1]));
-  if (/\bfinal\s+chapter\b/i.test(desc) && !/final\s+chapter\s+mc/i.test(desc) && !/final\s+chapter\s+(?:use|shortstraw|kvga)/i.test(desc)) {
+  const unlockedCh = desc.match(/\bunlocked\s*:\s*[^;\n]{0,60}\bchapter\s*([1-5])\b/i);
+  if (unlockedCh) ch = Math.max(ch, Number(unlockedCh[1]));
+  // Only bump to CH5 for actual story finale phrasing — never "Final Chapter" MC gang name
+  if (
+    /\b(?:unlocked|available|found|during|in)\s+(?:in\s+)?the\s+final\s+chapter\b/i.test(desc) ||
+    /\bunlocked\s*:\s*final\s+chapter\b/i.test(desc)
+  ) {
     ch = Math.max(ch, 5);
   }
   return ch;
@@ -1061,6 +1067,314 @@ for (const raw of rawLocs.filter((l) => l.type === "Yellow Loot Box")) {
   });
 }
 
+// 6.5) Build Special Vehicles (Wyman Kit Cars, iconic Vehicle spawns, Standout named/Set/military vehicles)
+const BAD_VEH_RE = /\(for sale\)|for sale for \$|dealership|showroom|you can buy/i;
+const KEY_CLONER_TOOL = "Key Cloner（密钥克隆器，CH3「Clonin' Keys, Makin' Gs」解锁）";
+
+const VEHICLE_SET_ZH = {
+  "Ripped & Shredded": "改装野兽",
+  "Pedal Power": "特殊单车",
+  Retro: "复古经典",
+  "Law & Order": "执法特种",
+  "All-Terrain": "全地形越野",
+  "Leonida Man": "莱昂尼达怪咖",
+  Lowriders: "跳跳车低趴",
+  "Fine Art": "彩绘艺术",
+  "DriveShaft Famous": "传奇名车",
+  Topper: "怪趣顶饰",
+  Patriot: "美式硬核",
+  "Blinged Up": "土豪镀金",
+  "Clout Chaser": "网红联名",
+  Chopper: "美式重机",
+  "Street Racer": "街头赛车",
+  "Hot Rods": "复古热棒",
+  Donks: "巨轮 Donk",
+  "Swamp Style": "沼泽气垫艇",
+  "Ultra-Luxe": "顶级奢华",
+  Throwback: "情怀怀旧",
+  Girlypop: "潮流甜酷",
+  "Race Bikes": "赛事摩托",
+  "Stock Car": "纳斯卡赛车",
+  "Demolition Derby": "撞车大赛",
+  Mudder: "泥地巨兽",
+};
+
+const VEHICLE_ENRICH = {
+  "standout-vehicle-063": {
+    name: "Hauners Ridgway 秘密坦克（Russo 地堡奖励）",
+    minChapter: 3,
+    combat: "optional",
+    codes: ["085355"],
+    summary: "隐藏秘密支线「President Russo's Bunkers」终极奖励坦克！不可存车库，但每次都会在此固定刷新。",
+    guide: "先用键盘密码 085355 打开大松林地下 IAA 地堡井盖，通电并播放办公室录音后按控制室按钮即可开启载具库。",
+  },
+  "vehicle-spawn-002": {
+    name: "F-16 战斗机机库（军事基地）",
+    minChapter: 2,
+    combat: "required",
+    summary: "隐藏可劫取战斗机刷点，机库内停放 F-16 战机。",
+    guide: "军事禁区高通缉风险，建议高速俯冲或载具冲入机库直接起飞脱离。",
+  },
+  "vehicle-spawn-044": {
+    name: "坦克集群刷新点（10+ 辆）",
+    minChapter: 2,
+    combat: "required",
+    summary: "区域内同时刷新超过 10 辆坦克的重型军火载具点。",
+    guide: "重兵把守，建议先备好防弹衣或从空中降落抢夺后突围。",
+  },
+  "vehicle-spawn-030": {
+    name: "Cheetah 隐藏超跑（1010 壁画全收集奖励）",
+    minChapter: 3,
+    combat: "none",
+    summary: "找齐全部 5 处 1010 壁画后，车库内自动解锁生成的奖励超跑。",
+    guide: "需先完成 5 处 1010 Mural 壁画发现后前来车库领取。",
+  },
+  "vehicle-spawn-080": {
+    name: "井盖涂鸦彩蛋奖励车（Manhole Tags）",
+    minChapter: 3,
+    combat: "none",
+    summary: "跟随井盖涂鸦线索链抵达终点车库后可获得的隐藏奖励车。",
+    guide: "完成 Manhole Tags 线索追踪后直接入库领取。",
+  },
+  "vehicle-spawn-385": {
+    name: "EJ 的绝版摩托 Sanchez（含 $4,000 赃物包+手枪）",
+    minChapter: 2,
+    combat: "none",
+    cashMin: 4000,
+    cashMax: 4000,
+    lootMin: 2600,
+    lootMax: 2600,
+    summary: "Billy 抢劫后 EJ 失踪遗留的独特摩托，旁边同时有他的 K17 手枪与 $4,000 赃物包！",
+    guide: "直接前往拾取赃物包、手枪，摩托卖给 Moses 还可赚 $2,600+。",
+  },
+  "standout-vehicle-128": {
+    name: "Benefactor 实金 Dubsta（附 2 艘黄金摩托艇）",
+    minChapter: 3,
+    combat: "optional",
+    summary: "车库内停着纯金涂装 Dubsta 越野车，旁边还有两艘黄金 Jet Ski！",
+    guide: "需要第 3 章密钥克隆器（Key Cloner）破解启动，车辆带标准 GPS 追踪器。",
+  },
+  "vehicle-spawn-115": {
+    name: "可驾驶巨型货轮（含 2 个 SCOOP 集装箱）",
+    minChapter: 3,
+    combat: "optional",
+    summary: "罕见可亲自驾驶的巨型货轮，甲板上另载有两个黄色 SCOOP 集装箱。",
+    guide: "登船后若有第 3 章切割工具可顺手切开甲板集装箱。",
+  },
+  "vehicle-spawn-004": {
+    name: "'55 Stainer（终极版限定复古车）",
+    minChapter: 3,
+    edition: "ultimate",
+    combat: "none",
+    summary: "终极版（Ultimate Edition）Vintage Vice City Pack 限定载具。",
+  },
+  "vehicle-spawn-005": {
+    name: "隐藏 R33 Skyline 风格跑车",
+    minChapter: 2,
+    combat: "none",
+    summary: "隐藏在车库与灌木丛后方的经典日系风格跑车。",
+  },
+  "vehicle-spawn-009": {
+    name: "Western Sovereign 107（锁门隐藏摩托）",
+    minChapter: 1,
+    combat: "optional",
+    summary: "隐藏在独木舟租赁处锁门后方的稀有重型摩托。",
+  },
+};
+
+function parseVehicleValue(desc) {
+  let cashMin = 0;
+  let cashMax = 0;
+  let lootMin = 0;
+  let lootMax = 0;
+  const bag = desc.match(/loot\s+bag\s*\(\$\s?([\d,]+)\)/i);
+  if (bag) {
+    cashMin = Number(bag[1].replace(/,/g, ""));
+    cashMax = cashMin;
+  }
+  const sell = desc.match(/(?:sells\s+for|resale\s+value|buys\s+it\s+for|pays)\s*\$\s?([\d,]+)/i);
+  if (sell) {
+    lootMin = Number(sell[1].replace(/,/g, ""));
+    lootMax = lootMin;
+  }
+  return { cashMin, cashMax, lootMin, lootMax };
+}
+
+// A) All 15 Wyman Kit Car hidden parts -> CORE vehicle
+for (const raw of rawLocs.filter((l) => l.type === "Wyman Car")) {
+  const distInfo = detectDistrict(raw.x, raw.y);
+  const desc = raw.description || "";
+  const minChapter = inferChapterFromText(desc, distInfo.region === "vice_city" ? 3 : distInfo.region === "leonida_keys" ? 1 : 2);
+  const carName = raw.name.replace(/\s+part\s+\d+\/\d+/i, "").trim();
+  results.push({
+    id: raw.id,
+    name: `组装车零件 · ${raw.name}`,
+    nameEn: raw.name,
+    category: "vehicle",
+    tags: ["loot"],
+    region: distInfo.region,
+    district: distInfo.name,
+    x: raw.x,
+    y: raw.y,
+    minChapter,
+    requiresTool: null,
+    combat: "none",
+    combatNote: "隐藏组装车零件搜集点，一般无强制战斗（部分需破门进入车库）。",
+    cashMin: 0,
+    cashMax: 0,
+    lootMin: 0,
+    lootMax: 0,
+    totalMin: 0,
+    totalMax: 0,
+    weapons: [],
+    lootItems: [],
+    bonusVehicle: `${carName}（集齐全部零件组装绝版车）`,
+    summary: `Wyman 隐藏组装车「${carName}」的部件之一，集齐后可修复获取绝版车。`,
+    accessGuide: desc || "抵达坐标后开启 Focus 搜索隐藏车库/集装箱部件。",
+    warnings: [],
+    isHidden: true,
+    hiddenReason: "地图无明示标注的隐藏组装车零件。",
+    verificationStatus: "community",
+    sourceRef: "Open GTA 6 Map (CC BY 4.0)",
+    originalDescription: desc,
+    screenshotUrl: raw.screenshot ? ASSET_BASE + raw.screenshot : null,
+  });
+}
+
+// B) Iconic Vehicle spawn points (9 items) -> CORE vehicle
+for (const raw of rawLocs.filter((l) => l.type === "Vehicle spawn")) {
+  const e = VEHICLE_ENRICH[raw.id];
+  const distInfo = detectDistrict(raw.x, raw.y);
+  const desc = raw.description || "";
+  const defaultCh = distInfo.region === "vice_city" ? 3 : distInfo.region === "leonida_keys" ? 1 : 2;
+  const minChapter = e?.minChapter ?? inferChapterFromText(desc, defaultCh);
+  results.push({
+    id: raw.id,
+    name: e?.name ?? `特殊载具 · ${raw.name}`,
+    nameEn: raw.name,
+    category: "vehicle",
+    tags: ["loot"],
+    region: distInfo.region,
+    district: distInfo.name,
+    x: raw.x,
+    y: raw.y,
+    minChapter,
+    edition: e?.edition,
+    requiresTool: null,
+    combat: e?.combat ?? (/fighter|tank|military|locked gate/i.test(`${raw.name} ${desc}`) ? "optional" : "none"),
+    combatNote: e?.combat === "required" ? "军事禁区或重兵守卫，抢夺后需迅速摆脱通缉。" : "自由刷新的特殊/稀有载具点。",
+    cashMin: 0,
+    cashMax: 0,
+    lootMin: 0,
+    lootMax: 0,
+    totalMin: 0,
+    totalMax: 0,
+    weapons: [],
+    lootItems: [],
+    bonusVehicle: raw.name,
+    summary: e?.summary ?? (desc || "社区标定的固定特殊载具/飞行器刷新点。"),
+    accessGuide: e?.guide ?? (desc || "前往坐标附近查看刷新；若未出现可存档读档或绕远重刷。"),
+    warnings: e?.edition === "ultimate" ? ["终极版（Ultimate Edition）限定载具，标准版可在筛选栏隐藏。"] : [],
+    isHidden: true,
+    hiddenReason: "地图无明示商店出售的隐藏/固定特殊载具刷点。",
+    verificationStatus: "community",
+    sourceRef: "Open GTA 6 Map (CC BY 4.0)",
+    originalDescription: desc,
+    screenshotUrl: raw.screenshot ? ASSET_BASE + raw.screenshot : null,
+  });
+}
+
+// C) Standout vehicles (971 total) -> split into CORE special (named/Set/military/reward/code/SCOOP/key cloner) & EXTRA wild cars
+for (const raw of rawLocs.filter((l) => l.type === "Standout vehicle")) {
+  const hay = `${raw.name || ""} ${raw.description || ""}`;
+  if (BAD_VEH_RE.test(hay)) continue; // Exclude for-sale & dealership showroom cars
+
+  const e = VEHICLE_ENRICH[raw.id];
+  const distInfo = detectDistrict(raw.x, raw.y);
+  const desc = raw.description || "";
+  const setMatch = desc.match(/^Set:\s*([^;]+);/i);
+  const setEn = setMatch ? setMatch[1].trim() : null;
+  const setZh = setEn ? VEHICLE_SET_ZH[setEn] || setEn : null;
+
+  const isStandoutNamed = raw.id.startsWith("standout-vehicle-");
+  const isHighSpecial =
+    Boolean(e) ||
+    isStandoutNamed ||
+    Boolean(setEn) ||
+    /tank|fighter|jet\b|buzzard|sea sparrow|military heli|mural|reward|cargo ship|drivable|manhole tags|scoop|cut-?off|cutter|key cloner|ej.{0,3}s sanchez|golden jet ski|secret|questline|\bcode\b/i.test(hay);
+
+  const defaultCh = distInfo.region === "vice_city" ? 3 : distInfo.region === "leonida_keys" ? 1 : 2;
+  const minChapter = e?.minChapter ?? inferChapterFromText(desc, defaultCh);
+  const codes = e?.codes ?? extractCodes(desc);
+  const vals = e?.cashMax || e?.lootMax
+    ? { cashMin: e.cashMin || 0, cashMax: e.cashMax || 0, lootMin: e.lootMin || 0, lootMax: e.lootMax || 0 }
+    : parseVehicleValue(desc);
+  const totalMin = vals.cashMin + vals.lootMin;
+  const totalMax = vals.cashMax + vals.lootMax;
+
+  const combat =
+    e?.combat ??
+    (/tank|military|guards?|armed|threaten|hostile/i.test(hay) ? "optional" : "none");
+  const warnings = [];
+  if (/advanced tracker/i.test(desc)) warnings.push("含高级 GPS 追踪器，建议开往 Randy 销赃或准备破解工具。");
+  else if (/standard tracker/i.test(desc)) warnings.push("含标准 GPS 追踪器。");
+  if (/can't be stored in a garage/i.test(desc)) warnings.push("无法存入个人车库，但会固定在此位置无限刷新。");
+  if (setZh && /unlock/i.test(desc)) warnings.push("存在主线前置解锁条件，请核对当前章节进度。");
+
+  const tags = ["loot"];
+  if (codes.length) tags.push("code");
+  if (totalMax > 0) tags.push("cash");
+
+  const chapterNoteMatch = desc.match(/unlocked\s*:\s*([^;\n]+)/i);
+  const obj = {
+    id: raw.id,
+    name: e?.name ?? (setZh ? `绝版载具[${setZh}] · ${raw.name}` : isHighSpecial ? `特殊载具 · ${raw.name}` : `野生稀车 · ${raw.name}`),
+    nameEn: raw.name,
+    category: isHighSpecial ? "vehicle" : "extra_vehicle",
+    tags,
+    region: distInfo.region,
+    district: distInfo.name,
+    x: raw.x,
+    y: raw.y,
+    minChapter,
+    chapterNote: chapterNoteMatch ? `解锁条件：${chapterNoteMatch[1].trim()}` : undefined,
+    requiresTool: null,
+    combat,
+    combatNote:
+      combat === "required"
+        ? "需突破安保/军方防守，建议准备防弹衣或高速脱身。"
+        : combat === "optional"
+          ? "现场可能存在守卫、警报或追踪器，建议潜行或迅速驶离。"
+          : "无强制战斗的特殊载具发现点（部分车门上锁或需输入密码）。",
+    cashMin: vals.cashMin,
+    cashMax: vals.cashMax,
+    lootMin: vals.lootMin,
+    lootMax: vals.lootMax,
+    totalMin,
+    totalMax,
+    weapons: [],
+    lootItems:
+      vals.lootMax > 0
+        ? [{ type: "mixed", label: "车辆销赃估值（参考 Moses/Randy）", minValue: vals.lootMin, maxValue: vals.lootMax, fenceTip: "无追踪器找 Moses，超跑/高追踪找 Randy。" }]
+        : [],
+    bonusVehicle: setEn ? `${raw.name}（${setEn} 套装）` : raw.name,
+    clues: codes.length ? { safeCodes: codes } : undefined,
+    summary: e?.summary ?? (setZh ? `典藏套装「${setZh} (${setEn})」独特涂装载具，可在地图坐标直接获取或收集。` : desc || "社区标记的特殊/稀有野生载具刷新点。"),
+    accessGuide: e?.guide ?? (desc || "前往坐标附近查看；若未刷出可稍作远离或存档读档触发。"),
+    warnings,
+    isHidden: true,
+    isExtra: !isHighSpecial ? true : undefined,
+    hiddenReason: isHighSpecial ? "隐藏独特涂装/套装/军用/彩蛋奖励载具（排除车行售卖）。" : "野外罕见载具刷新点（全量扩展库）。",
+    verificationStatus: "community",
+    sourceRef: "Open GTA 6 Map (CC BY 4.0)",
+    originalDescription: desc,
+    screenshotUrl: raw.screenshot ? ASSET_BASE + raw.screenshot : null,
+  };
+
+  if (isHighSpecial) results.push(obj);
+  else extraResults.push(obj);
+}
+
 // 7) Build Optional Reference Layer: Fences (ONLY true Fences + Kenton, NO ordinary pawn shops)
 const FENCE_ENRICH = {
   "fence-005": {
@@ -1172,10 +1486,11 @@ let richScoopCount = 0;
 const unlockKeyCounts = {};
 
 const NEED_CUTOFF_RE =
-  /\b(?:inside|in|top of)\s+(?:the\s+|a\s+)?(?:yellow\s+)?scoop\s+container\b|\b(?:need|needs|require|requires|required)\b[^.]{0,40}\b(?:cut-?off|cutting)\s+tool\b/i;
+  /\b(?:open|inside|in|top of)\s+(?:the\s+|a\s+)?(?:yellow\s+)?scoop\s+container\b|\b(?:need|needs|require|requires|required)\b[^.]{0,40}\b(?:cut-?off|cutting|cutter)\s+tool\b/i;
+const NEED_KEY_CLONER_RE = /\bkey\s*cloner\b/i;
 const NEED_CROWBAR_RE = /\b(?:need|needs|require|requires)\s+(?:a\s+)?crowbar\b/i;
 const NEED_LOCKPICK_RE = /\blockpick\s+gun\b/i;
-const SECRET_MISSION_RE = /\bby invitation only\b|\bsecret mission\b|\bmissable\b|可错过|秘密任务/i;
+const SECRET_MISSION_RE = /\bby invitation only\b|\bsecret mission\b|\bquestline\b|\bmissable\b|可错过|秘密任务|秘密支线/i;
 
 function applyProgressionMetadata(item) {
   const keys = new Set(item.unlockKeys || []);
@@ -1186,13 +1501,20 @@ function applyProgressionMetadata(item) {
   if (
     item.category === "scoop" ||
     item.id === "luxury-watch-042" ||
-    (item.requiresTool && /cut-?off/i.test(item.requiresTool)) ||
+    (item.requiresTool && /cut-?off|cutter/i.test(item.requiresTool)) ||
     (!/\bnext\s+to\s+the\s+scoop\s+container\b/i.test(desc) && NEED_CUTOFF_RE.test(desc))
   ) {
     keys.add("cut_off_tool");
     item.minChapter = Math.max(item.minChapter, 3);
     if (!item.requiresTool) item.requiresTool = CUTOFF_TOOL;
     if (!item.tags.includes("scoop")) item.tags.push("scoop");
+  }
+
+  // Key Cloner (CH3 "Clonin' Keys, Makin' Gs") — info tag + CH3 gate
+  if (NEED_KEY_CLONER_RE.test(desc)) {
+    keys.add("key_cloner");
+    item.minChapter = Math.max(item.minChapter, 3);
+    if (!item.requiresTool) item.requiresTool = KEY_CLONER_TOOL;
   }
 
   // Diving gear & metal detector (explicitly required via requiresTool, avoids free-gear caves & loot garages)
@@ -1244,7 +1566,7 @@ for (const x of results) coreCounts[x.category] = (coreCounts[x.category] || 0) 
 const skippedIds = new Set();
 const gangOpIds = new Set(gangOps.map((g) => g.id));
 // Record every upstream ID we intentionally excluded or merged into a gang op/treasure group
-const targetTypes = new Set(["Unique Weapon", "Gang operation", "Safe", "Hidden package", "Kitty Litter Lab", "Scoop Container", "Luxury Watch", "Cocaine Flamingo", "Doubloon", "Treasure", "Underwater discovery"]);
+const targetTypes = new Set(["Unique Weapon", "Gang operation", "Safe", "Hidden package", "Kitty Litter Lab", "Scoop Container", "Luxury Watch", "Cocaine Flamingo", "Doubloon", "Treasure", "Underwater discovery", "Wyman Car", "Vehicle spawn", "Standout vehicle"]);
 const emittedIds = new Set([...results.map((r) => r.id), ...extraResults.map((r) => r.id)]);
 for (const raw of rawLocs) {
   if (!targetTypes.has(raw.type)) continue;

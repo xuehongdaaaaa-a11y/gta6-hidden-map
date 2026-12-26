@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-25",
-  "upstreamLastModified": "Fri, 25 Dec 2026 13:17:50 GMT",
-  "upstreamEtag": "W/\"6b2e6cfe-388b94\"",
+  "updatedAt": "2026-12-26",
+  "upstreamLastModified": "Fri, 25 Dec 2026 13:17:43 GMT",
+  "upstreamEtag": "W/\"6b2e6cf7-388b94\"",
   "upstreamTotal": 10240,
-  "coreTotal": 275,
-  "extraTotal": 2431,
-  "grandTotal": 2706,
+  "coreTotal": 665,
+  "extraTotal": 3032,
+  "grandTotal": 3697,
   "richScoopCount": 80,
   "coreCounts": {
     "gang": 41,
@@ -13,7 +13,8 @@
     "safe": 41,
     "stash": 35,
     "lab": 20,
-    "treasure": 37
+    "treasure": 37,
+    "vehicle": 390
   },
   "extraCounts": {
     "watch": 45,
@@ -22,14 +23,16 @@
     "doubloon": 90,
     "extra_safe": 217,
     "extra_stash": 374,
-    "lootbox": 1154
+    "lootbox": 1154,
+    "extra_vehicle": 601
   },
   "unlockKeyCounts": {
-    "final_chapter": 3,
-    "cut_off_tool": 425,
-    "secret_mission": 3,
+    "final_chapter": 4,
+    "cut_off_tool": 438,
+    "secret_mission": 5,
     "kitty_labs": 20,
     "diving": 127,
+    "key_cloner": 11,
     "crowbar": 1,
     "lockpick": 1
   },

@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Anchor,
   Box,
+  Car,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -50,7 +51,7 @@ interface FilterPanelProps {
   onChapterPick: (ch: ChapterNum | 0) => void;
   onOpenProgress: () => void;
   onFlyRegion: (region: RegionId | "all") => void;
-  onQuickPreset: (preset: "safe_early" | "big_cash" | "free_weapons" | "all") => void;
+  onQuickPreset: (preset: "safe_early" | "big_cash" | "free_weapons" | "free_vehicles" | "all") => void;
 }
 
 const CORE_ICON: Record<CoreCategoryId, typeof Crosshair> = {
@@ -60,6 +61,7 @@ const CORE_ICON: Record<CoreCategoryId, typeof Crosshair> = {
   stash: Sparkles,
   lab: FlaskConical,
   treasure: Anchor,
+  vehicle: Car,
 };
 
 const EXTRA_ICON: Record<ExtraCategoryId, typeof Box> = {
@@ -69,6 +71,7 @@ const EXTRA_ICON: Record<ExtraCategoryId, typeof Box> = {
   doubloon: Coins,
   extra_safe: Lock,
   extra_stash: Package,
+  extra_vehicle: Car,
   lootbox: Box,
 };
 
@@ -189,10 +192,17 @@ export function FilterPanel({
           </button>
           <button
             type="button"
-            onClick={() => onQuickPreset("all")}
-            className="rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-2 text-left text-[11.5px] font-medium text-slate-200 hover:bg-white/10 transition"
+            onClick={() => onQuickPreset("free_vehicles")}
+            className="rounded-lg border border-sky-400/25 bg-sky-500/10 px-2.5 py-2 text-left text-[11.5px] font-medium text-sky-200 hover:bg-sky-500/20 transition"
           >
-            🗺️ 核心隐藏点
+            🏎️ 特殊载具/组装车
+          </button>
+          <button
+            type="button"
+            onClick={() => onQuickPreset("all")}
+            className="col-span-2 rounded-lg border border-white/10 bg-white/[0.05] px-2.5 py-1.5 text-center text-[11.5px] font-medium text-slate-200 hover:bg-white/10 transition"
+          >
+            🗺️ 恢复全部核心隐藏点
           </button>
         </div>
       </div>
@@ -300,7 +310,7 @@ export function FilterPanel({
             <button
               type="button"
               onClick={() =>
-                onChange({ categories: { weapon: true, gang: true, safe: true, stash: true, lab: true, treasure: true } })
+                onChange({ categories: { weapon: true, gang: true, safe: true, stash: true, lab: true, treasure: true, vehicle: true } })
               }
               className="text-cyan-300 hover:underline"
             >
@@ -309,7 +319,7 @@ export function FilterPanel({
             <button
               type="button"
               onClick={() =>
-                onChange({ categories: { weapon: false, gang: false, safe: false, stash: false, lab: false, treasure: false } })
+                onChange({ categories: { weapon: false, gang: false, safe: false, stash: false, lab: false, treasure: false, vehicle: false } })
               }
               className="text-slate-400 hover:underline"
             >
@@ -580,7 +590,7 @@ export function FilterPanel({
         </label>
 
         <label className="flex items-center justify-between py-1.5 text-[12px] text-slate-300 cursor-pointer">
-          <span>包含终极版限定据点</span>
+          <span>包含终极版限定内容</span>
           <input
             type="checkbox"
             checked={filters.showUltimate}

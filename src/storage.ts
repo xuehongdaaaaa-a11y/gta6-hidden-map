@@ -34,6 +34,7 @@ const defaultCore: Record<CoreCategoryId, boolean> = {
   stash: true,
   lab: true,
   treasure: true,
+  vehicle: true,
 };
 
 const defaultExtras: Record<ExtraCategoryId, boolean> = {
@@ -43,6 +44,7 @@ const defaultExtras: Record<ExtraCategoryId, boolean> = {
   doubloon: false,
   extra_safe: false,
   extra_stash: false,
+  extra_vehicle: false,
   lootbox: false,
 };
 

@@ -114,6 +114,33 @@ function drawGlyph(ctx: CanvasRenderingContext2D, cat: CategoryId, cx: number, c
       ctx.fill();
       break;
     }
+    case "vehicle":
+    case "extra_vehicle": {
+      // Crisp side-profile sports car silhouette
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.88, r * 0.22);
+      ctx.lineTo(-r * 0.82, -r * 0.08);
+      ctx.lineTo(-r * 0.45, -r * 0.16);
+      ctx.lineTo(-r * 0.18, -r * 0.56);
+      ctx.lineTo(r * 0.34, -r * 0.56);
+      ctx.lineTo(r * 0.62, -r * 0.12);
+      ctx.lineTo(r * 0.88, -r * 0.04);
+      ctx.lineTo(r * 0.88, r * 0.22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#082f49";
+      ctx.beginPath();
+      ctx.arc(-r * 0.46, r * 0.28, r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.1, s * 0.08);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(r * 0.48, r * 0.28, r * 0.26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
     case "watch": {
       ctx.beginPath();
       ctx.arc(0, 0, r * 0.76, 0, Math.PI * 2);

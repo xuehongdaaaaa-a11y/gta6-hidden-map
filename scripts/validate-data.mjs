@@ -13,11 +13,11 @@ const fences = JSON.parse(fs.readFileSync(fencePath, "utf8"));
 const TILES = { minX: 160, minY: 160, maxX: 832, maxY: 800 };
 const VALID_REGIONS = new Set(["vice_city", "port_gellhorn", "ambrosia", "leonida_keys", "grassrivers", "mount_kalaga"]);
 const VALID_CATS = new Set([
-  "weapon", "gang", "safe", "stash", "lab", "treasure",
-  "watch", "scoop", "flamingo", "doubloon", "extra_safe", "extra_stash", "lootbox",
+  "weapon", "gang", "safe", "stash", "lab", "treasure", "vehicle",
+  "watch", "scoop", "flamingo", "doubloon", "extra_safe", "extra_stash", "extra_vehicle", "lootbox",
 ]);
 const VALID_COMBAT = new Set(["none", "optional", "required"]);
-const VALID_UNLOCK_KEYS = new Set(["diving", "cut_off_tool", "kitty_labs", "final_chapter", "crowbar", "lockpick", "secret_mission"]);
+const VALID_UNLOCK_KEYS = new Set(["diving", "cut_off_tool", "kitty_labs", "final_chapter", "crowbar", "lockpick", "key_cloner", "secret_mission"]);
 
 const FORBIDDEN_PATTERNS = [
   { re: /\bfleeca\b/i, label: "Fleeca Bank" },
@@ -28,6 +28,7 @@ const FORBIDDEN_PATTERNS = [
   { re: /\bpawn city\b|\bvice city pawn\b|\bzenon.{0,3}s pawn\b|\bmartez empe/i, label: "Regular Pawn Shop" },
   { re: /\bocean beach liquor store\b|\bambrosia liquors\b|\bramon.{0,3}s groceries\b|\bjeweler\b/i, label: "Regular Liquor/Grocery/Jewelry Store" },
   { re: /\breward for the main mission\b|\bautomatically at the end of\b/i, label: "Main Mission Automatic Reward" },
+  { re: /\(for sale\)|for sale for \$|\bdealership\b|\bshowroom\b/i, label: "Vehicle For Sale / Dealership" },
 ];
 
 const ids = new Set();

@@ -52,6 +52,7 @@ export const MILESTONE_META: Array<{
 export const INFO_KEY_META: Record<Exclude<UnlockKey, MilestoneKey>, { label: string; tone: "amber" | "rose" }> = {
   crowbar: { label: "需撬棍 Crowbar", tone: "amber" },
   lockpick: { label: "需开锁枪 Lockpick Gun", tone: "amber" },
+  key_cloner: { label: "需密钥克隆器 Key Cloner（CH3「Clonin' Keys, Makin' Gs」）", tone: "amber" },
   secret_mission: { label: "秘密任务触发（注意可错过）", tone: "rose" },
 };
 
@@ -106,7 +107,8 @@ export function getUnlockStatus(
 ): UnlockStatus {
   const keys = getItemUnlockKeys(item);
   const infoKeys = keys.filter(
-    (k): k is Exclude<UnlockKey, MilestoneKey> => k === "crowbar" || k === "lockpick" || k === "secret_mission",
+    (k): k is Exclude<UnlockKey, MilestoneKey> =>
+      k === "crowbar" || k === "lockpick" || k === "key_cloner" || k === "secret_mission",
   );
 
   if (chapter === 0) {

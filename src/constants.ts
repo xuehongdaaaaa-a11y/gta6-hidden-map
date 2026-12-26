@@ -4,7 +4,7 @@ export const TILE_ASSET_BASE = "https://gta6.fbritoferreira.com/";
 export const REPO_URL = "https://github.com/fbritoferreira/gta6";
 export const LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
 
-export const CORE_CATEGORIES: CoreCategoryId[] = ["weapon", "gang", "safe", "stash", "lab", "treasure"];
+export const CORE_CATEGORIES: CoreCategoryId[] = ["weapon", "gang", "safe", "stash", "lab", "treasure", "vehicle"];
 export const EXTRA_CATEGORIES: ExtraCategoryId[] = [
   "watch",
   "scoop",
@@ -12,6 +12,7 @@ export const EXTRA_CATEGORIES: ExtraCategoryId[] = [
   "doubloon",
   "extra_safe",
   "extra_stash",
+  "extra_vehicle",
   "lootbox",
 ];
 
@@ -61,6 +62,13 @@ export const CATEGORY_META: Record<
     bgSoft: "rgba(6, 182, 212, 0.16)",
     desc: "聚合深海宝藏站点 + 全部水下沉船/潜艇/神秘浮标基地",
   },
+  vehicle: {
+    label: "特殊载具（含组装车/军事）",
+    shortLabel: "载具",
+    color: "#38bdf8",
+    bgSoft: "rgba(56, 189, 248, 0.16)",
+    desc: "Wyman 隐藏组装车零件、绝版套装名车、秘密坦克/战斗机/直升机与奖励超跑（已剔除车行与售卖）",
+  },
   watch: {
     label: "奢华腕表（高价销赃）",
     shortLabel: "腕表",
@@ -102,6 +110,13 @@ export const CATEGORY_META: Record<
     color: "#059669",
     bgSoft: "rgba(5, 150, 105, 0.15)",
     desc: "未标明确金额的其余隐藏包裹与零散违禁品",
+  },
+  extra_vehicle: {
+    label: "其余路边稀车/游艇/飞行器",
+    shortLabel: "其余车",
+    color: "#0ea5e9",
+    bgSoft: "rgba(14, 165, 233, 0.15)",
+    desc: "非套装/非军事的其余野生罕见车辆与船只刷新点",
   },
   lootbox: {
     label: "黄色战利品箱（随机）",
