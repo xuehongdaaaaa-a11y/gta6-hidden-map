@@ -106,6 +106,9 @@ export default function App() {
 
   const [selectedLocId, setSelectedLocId] = useState<string | null>(null);
   const [selectedFenceId, setSelectedFenceId] = useState<string | null>(null);
+  const [drawerExpanded, setDrawerExpanded] = useState(false);
+  const sheetTouchStartYRef = useRef<number | null>(null);
+  const sheetSwipedRef = useRef(false);
   const [panelOpen, setPanelOpen] = useState(() => (typeof window !== "undefined" ? window.innerWidth >= 960 : true));
   const [panelTab, setPanelTab] = useState<PanelTab>("filter");
   const [showSync, setShowSync] = useState(false);
@@ -200,6 +203,10 @@ export default function App() {
       setSyncBanner(incoming);
     }
   }, []);
+
+  useEffect(() => {
+    setDrawerExpanded(false);
+  }, [selectedLocId, selectedFenceId]);
 
   // Persist filters, progress, and live delta cache
   useEffect(() => {
@@ -1002,11 +1009,54 @@ export default function App() {
         <aside
           className={
             isDesktop
-              ? "fixed top-14 right-3 bottom-9 z-20 w-[356px] glass-panel rounded-2xl overflow-hidden flex flex-col"
-              : "fixed left-0 right-0 bottom-0 z-30 max-h-[58dvh] glass-panel rounded-t-2xl overflow-hidden flex flex-col pb-safe"
+              ? "fixed top-14 right-3 bottom-9 z-20 w-[356px] glass-panel rounded-2xl overflow-hidden flex flex-col min-h-0"
+              : `fixed left-0 right-0 bottom-0 z-30 glass-panel rounded-t-2xl overflow-hidden flex flex-col min-h-0 pb-safe transition-[height] duration-200 ease-out ${
+                  drawerExpanded ? "h-[86dvh]" : "h-[58dvh]"
+                }`
           }
         >
-          {!isDesktop && <div className="mx-auto mt-2 mb-0.5 h-1 w-10 rounded-full bg-white/25 shrink-0" />}
+          {!isDesktop && (
+            <button
+              type="button"
+              aria-label={drawerExpanded ? "收起详情至半屏" : "展开详情至全屏"}
+              onClick={() => {
+                if (sheetSwipedRef.current) {
+                  sheetSwipedRef.current = false;
+                  return;
+                }
+                setDrawerExpanded((v) => !v);
+              }}
+              onTouchStart={(e) => {
+                sheetTouchStartYRef.current = e.touches[0]?.clientY ?? null;
+                sheetSwipedRef.current = false;
+              }}
+              onTouchEnd={(e) => {
+                const startY = sheetTouchStartYRef.current;
+                sheetTouchStartYRef.current = null;
+                if (startY === null) return;
+                const endY = e.changedTouches[0]?.clientY ?? startY;
+                const dy = endY - startY;
+                if (dy < -30) {
+                  sheetSwipedRef.current = true;
+                  setDrawerExpanded(true);
+                } else if (dy > 40) {
+                  sheetSwipedRef.current = true;
+                  if (drawerExpanded) {
+                    setDrawerExpanded(false);
+                  } else {
+                    setSelectedLocId(null);
+                    setSelectedFenceId(null);
+                  }
+                }
+              }}
+              className="flex w-full flex-col items-center justify-center gap-1 pt-2 pb-1 shrink-0 touch-none cursor-pointer"
+            >
+              <span className="h-1.5 w-11 rounded-full bg-white/30" />
+              <span className="text-[9.5px] leading-none text-slate-400/80">
+                {drawerExpanded ? "点按/下滑收起" : "上滑或点按展开"}
+              </span>
+            </button>
+          )}
           <DetailDrawer
             location={selectedLoc}
             fence={selectedFence}

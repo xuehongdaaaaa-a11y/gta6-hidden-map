@@ -107,7 +107,7 @@ export function SyncModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-sm p-0 sm:p-4">
       <div className="glass-panel w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl overflow-hidden max-h-[88dvh] flex flex-col">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-2">
             <Smartphone className="h-4 w-4 text-cyan-300" />
             <h3 className="text-[15px] font-bold text-[#f5efe6]">更新中心与跨设备同步</h3>
@@ -117,7 +117,7 @@ export function SyncModal({
           </button>
         </div>
 
-        <div className="overflow-y-auto nice-scroll p-4 space-y-4 text-[12.5px] pb-safe">
+        <div className="flex-1 min-h-0 overflow-y-auto nice-scroll p-4 pb-8 sm:pb-4 space-y-4 text-[12.5px] pb-safe">
           {/* Current stats */}
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-white/[0.04] border border-white/10 p-2.5">

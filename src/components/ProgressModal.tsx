@@ -65,7 +65,7 @@ export function ProgressModal({
           </button>
         </div>
 
-        <div className="overflow-y-auto nice-scroll p-4 space-y-4 text-[12.5px] pb-safe">
+        <div className="flex-1 min-h-0 overflow-y-auto nice-scroll p-4 pb-8 sm:pb-4 space-y-4 text-[12.5px] pb-safe">
           {/* Chapter picker */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">

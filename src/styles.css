@@ -92,8 +92,11 @@ body,
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
 }
 
-/* Subtle custom scrollbars for desktop panels */
+/* Subtle custom scrollbars + reliable iOS Safari momentum scrolling */
 .nice-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
   scrollbar-width: thin;
   scrollbar-color: rgba(243, 236, 224, 0.18) transparent;
 }

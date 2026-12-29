@@ -93,8 +93,8 @@ export function DetailDrawer({
 
   if (fence) {
     return (
-      <div className="flex flex-col max-h-full">
-        <div className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 border-b border-white/10">
+      <div className="flex flex-col flex-1 min-h-0">
+        <div className="flex items-start justify-between gap-3 px-4 pt-3.5 pb-3 border-b border-white/10 shrink-0">
           <div className="min-w-0">
             <div className="inline-flex items-center gap-1.5 rounded-md bg-slate-500/20 border border-slate-400/30 px-2 py-0.5 text-[10.5px] font-semibold text-slate-200">
               <Store className="h-3 w-3" /> 辅助参考 · {fence.fenceKind === "goods" ? "赃物销赃点" : fence.fenceKind === "vehicle" ? "黑车买家" : "海底宝藏买家"}
@@ -114,7 +114,7 @@ export function DetailDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto nice-scroll px-4 py-3 space-y-3 text-[12.5px]">
+        <div className="flex-1 min-h-0 overflow-y-auto nice-scroll px-4 py-3 pb-10 sm:pb-4 space-y-3 text-[12.5px]">
           {currentChapter > 0 && fence.minChapter > (currentChapter === 3 ? 4 : currentChapter) && (
             <div className="flex items-start gap-2 rounded-xl border border-rose-400/35 bg-rose-500/10 p-2.5 text-[11.5px] text-rose-200">
               <Lock className="h-4 w-4 shrink-0 mt-0.5 text-rose-300" />
@@ -179,7 +179,7 @@ export function DetailDrawer({
   const hasCodes = Boolean(item.clues?.safeCodes?.length || item.clues?.pcPassword || item.clues?.keypadCode);
 
   return (
-    <div className="flex flex-col max-h-full">
+    <div className="flex flex-col flex-1 min-h-0">
       {/* Header */}
       <div className="flex items-start justify-between gap-2 px-4 pt-3.5 pb-3 border-b border-white/10 shrink-0">
         <div className="min-w-0">
@@ -258,7 +258,7 @@ export function DetailDrawer({
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto nice-scroll px-4 py-3 space-y-3 text-[12.5px]">
+      <div className="flex-1 min-h-0 overflow-y-auto nice-scroll px-4 py-3 pb-10 sm:pb-4 space-y-3 text-[12.5px]">
         {/* Progress unlock lock banner */}
         {unlockStatus && !unlockStatus.unlocked && (
           <div className="rounded-xl border border-rose-400/40 bg-rose-500/12 p-3 space-y-2 text-[11.5px]">

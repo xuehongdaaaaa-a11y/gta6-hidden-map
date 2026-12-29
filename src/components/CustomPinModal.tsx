@@ -80,7 +80,7 @@ export function CustomPinModal({ coords, onSave, onCancel }: CustomPinModalProps
         onSubmit={handleSubmit}
         className="glass-panel w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl overflow-hidden max-h-[88dvh] flex flex-col"
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 shrink-0">
           <div>
             <h3 className="text-[15px] font-bold text-[#f5efe6]">新增自定义隐藏点</h3>
             <p className="text-[11px] font-mono text-amber-300">
@@ -92,7 +92,7 @@ export function CustomPinModal({ coords, onSave, onCancel }: CustomPinModalProps
           </button>
         </div>
 
-        <div className="overflow-y-auto nice-scroll p-4 space-y-3 text-[12.5px]">
+        <div className="flex-1 min-h-0 overflow-y-auto nice-scroll p-4 space-y-3 text-[12.5px]">
           <div>
             <label className="block text-[11px] text-slate-400 mb-1">点位名称 *</label>
             <input
@@ -210,7 +210,7 @@ export function CustomPinModal({ coords, onSave, onCancel }: CustomPinModalProps
           </div>
         </div>
 
-        <div className="flex gap-2 p-4 border-t border-white/10 pb-safe">
+        <div className="flex gap-2 p-4 border-t border-white/10 pb-safe shrink-0">
           <button
             type="button"
             onClick={onCancel}
