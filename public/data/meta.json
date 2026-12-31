@@ -1,11 +1,11 @@
 {
-  "updatedAt": "2026-12-30",
-  "upstreamLastModified": "Wed, 30 Dec 2026 17:29:57 GMT",
-  "upstreamEtag": "W/\"6b353f95-388b94\"",
-  "upstreamTotal": 10240,
+  "updatedAt": "2026-12-31",
+  "upstreamLastModified": "Thu, 31 Dec 2026 02:52:39 GMT",
+  "upstreamEtag": "W/\"6b35c377-38850c\"",
+  "upstreamTotal": 10235,
   "coreTotal": 665,
-  "extraTotal": 3032,
-  "grandTotal": 3697,
+  "extraTotal": 3030,
+  "grandTotal": 3695,
   "richScoopCount": 80,
   "coreCounts": {
     "gang": 41,
@@ -19,12 +19,12 @@
   "extraCounts": {
     "watch": 45,
     "scoop": 419,
-    "flamingo": 132,
+    "flamingo": 131,
     "doubloon": 90,
     "extra_safe": 217,
     "extra_stash": 374,
     "lootbox": 1154,
-    "extra_vehicle": 601
+    "extra_vehicle": 600
   },
   "unlockKeyCounts": {
     "final_chapter": 4,
